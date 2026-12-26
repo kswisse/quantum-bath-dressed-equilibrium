@@ -217,7 +217,8 @@ para(
     "harmonic reservoirs. The model is a finite-discretized Gaussian equilibrium Caldeira-Leggett model: "
     "the reservoirs are represented by n_b Gauss-Legendre bath modes per site (n_b up to 128), integrated "
     "out exactly, and the reduced covariance is obtained from the Schur complement of the total stiffness "
-    "matrix at fixed temperature. We audit the original Q-Box solver, reproduce its archived 32-mode results "
+    "matrix at fixed temperature. We audit the Q-Box finite-bath formulation, implement a standalone solver, "
+    "reproduce its archived 32-mode results "
     f"exactly (max absolute difference 0.0 over {base_n}/{base_n} comparisons), and run {n_cases} unique "
     "simulation cases under strict CPU-only safety limits. Convergence from n_b = 16 to 128 shows that the "
     f"dominant off-diagonal covariance shift settles to a relative change of {sci(get(rc128, 'rel_diff_max_abs_offdiagonal_deltaC'), 2)} "
@@ -257,7 +258,7 @@ para(
     "differences cannot be hidden behind statistical noise."
 )
 para(
-    "The original Q-Box V1 project in this repository implements a finite-discretized version of this model. "
+    "The Q-Box V1 project implements a finite-discretized version of this model. "
     "Three sites form either an open chain or a closed triangle, each site is coupled to its own reservoir of "
     "n_b harmonic modes with an Ohmic spectral density and the standard Caldeira-Leggett counterterm, and the "
     "bath modes are integrated out at fixed inverse temperature beta. The archived 32-mode run reported "
@@ -439,7 +440,7 @@ para(
 )
 h2("4.3 Stability diagnostics and short derivation D2")
 para(
-    "The original solver reported min_full_stiffness_eigenvalue = lambda_min(K_full). This quantity is dominated by "
+    "The archived Q-Box run reported min_full_stiffness_eigenvalue = lambda_min(K_full). This quantity is dominated by "
     "the smallest bath node: for Gauss-Legendre quadrature on [0, nu_max], nu_1 ~ nu_max * const / n_b^2, so "
     "lambda_min(K_full) ~ nu_1^2 scales as n_b^{-4}. It is therefore a quadrature property, not a system stability "
     "indicator. The physical stability conditions are (i) K_sys positive definite, checked through "
@@ -455,14 +456,17 @@ para(
 h1("5. Numerical Methods")
 h2("5.1 Solver implementation and audit")
 para(
-    "The original Q-Box solver qbox/solvers/gaussian_finite_bath.py was read and audited line by line. The audit "
-    "confirmed that the counterterm is applied to the system diagonal, that the Ohmic spectral density is discretized "
-    "with Gauss-Legendre nodes on [0, nu_max], that the coupling rule c^2 = (2/pi) J(nu) nu w matches the standard "
-    "Caldeira-Leggett convention, and that the Schur complement equals K_sys. The audit identified one interpretational "
-    "issue: min_full_stiffness_eigenvalue was presented as a stability indicator although it equals the lowest bath "
-    "quadrature mode squared. No original source file, data file, or archived run was modified. The new research "
-    "package imports the original solver for the baseline-consistent core calculations and adds diagnostics in "
-    "src/simulation/model_core.py."
+    "The Q-Box finite-bath formulation was audited line by line. The audit confirmed that the counterterm is "
+    "applied to the system diagonal, that the Ohmic spectral density is discretized with Gauss-Legendre nodes on "
+    "[0, nu_max], that the coupling rule c^2 = (2/pi) J(nu) nu w matches the standard Caldeira-Leggett convention, "
+    "and that the Schur complement equals K_sys. The audit identified one interpretational issue: "
+    "min_full_stiffness_eigenvalue was presented as a stability indicator although it equals the lowest bath "
+    "quadrature mode squared. No original source file, data file, or archived run was modified. For this public "
+    "release, a clean standalone solver was implemented directly from the documented Hamiltonian in "
+    "src/simulation/standalone_solver.py. It preserves the same stiffness construction, quadrature, counterterm, "
+    "and covariance equations and does not import the external Q-Box application. The wrapper "
+    "src/simulation/model_core.py adds diagnostics and the standalone solver reproduces all 12 archived 32-mode "
+    "comparison observables with absolute difference 0.0."
 )
 para(
     "Every case runs 11 internal checks: positive definite full stiffness; positive definite system stiffness; Schur "
@@ -476,9 +480,10 @@ para(
     "at most two numerical threads (OMP_NUM_THREADS, OPENBLAS_NUM_THREADS, MKL_NUM_THREADS and related variables set "
     "to 2); below-normal process priority set before NumPy is imported; at least 8.0 GiB of available physical RAM "
     "checked before each case; at most 128 bath modes per reservoir; one worker process at a time; and a 60 s timeout "
-    "per case. These limits are stricter than the original Q-Box configuration (4 GiB), which was left unchanged. The "
-    "orchestrator src/simulation/run_experiments.py deduplicates cases, runs them sequentially through a fail-closed "
-    "worker, and records timings and RAM in data/raw/case_index.json."
+    "per case. These limits are stricter than the archived original Q-Box configuration (4 GiB); the research runner "
+    "enforces its own limits and does not depend on that configuration. The orchestrator "
+    "src/simulation/run_experiments.py deduplicates cases, runs them sequentially through a fail-closed worker, and "
+    "records timings and RAM in data/raw/case_index.json."
 )
 
 table(
@@ -500,7 +505,7 @@ table(
         ["Max peak working set", "{:.1f} MiB".format(max_peak), "From convergence table"],
     ],
     [1.85, 2.35, 2.3],
-    note="Source: data/raw/case_index.json and results/convergence.csv. The original Q-Box config.json was not changed.",
+    note="Source: data/raw/case_index.json and results/convergence.csv. The research runner enforces its own 8 GiB safety limit.",
 )
 
 h2("5.3 Independent validation benchmarks")
@@ -598,8 +603,8 @@ para(
     "The new package reproduces the archived original 32-mode run with "
     f"max_abs_diff = {base['max_abs_diff']} over {base_n}/{base_n} comparisons "
     f"(all_passed = {base_pass}). Table 6 lists the comparison. The tolerance was abs 1e-12 plus rel 1e-9 times the "
-    "original magnitude. Because the same solver core and inputs are used, the agreement is exact to double precision. "
-    "The archived file is runs/run20261226003449633600/summary.json."
+    "original magnitude. Because the standalone solver implements the same equations and uses the same inputs, the agreement is exact to double precision. "
+    "The archived summary is stored in data/reference/archived_baseline_summary.json."
 )
 
 base_rows = []
@@ -909,8 +914,8 @@ figure("fig7_independent_validation.png",
 
 h1("8. Discussion")
 para(
-    "The first main result is about numerical reliability. The archived 32-mode results are reproduced exactly, so the "
-    "original solver is internally consistent. The convergence scan shows that the maximum off-diagonal covariance "
+    "The first main result is about numerical reliability. The archived 32-mode results are reproduced exactly by the "
+    "standalone solver, so the formulation and implementation are internally consistent. The convergence scan shows that the maximum off-diagonal covariance "
     "shift changes by 1.94e-9 relative (chain) and 3.39e-9 (triangle) from n_b = 64 to 96, and by 1.33e-10 "
     "(chain) and 1.72e-9 (triangle) from n_b = 96 to 128; the small chain deltaC_13 has the largest relative "
     "change (1.49e-7, absolute 2.2e-13). The "
@@ -958,7 +963,7 @@ para(
 
 h1("10. Conclusion")
 para(
-    "We audited the Q-Box finite-bath Gaussian equilibrium solver, reproduced its archived 32-mode baseline exactly, "
+    "We audited the Q-Box finite-bath Gaussian equilibrium formulation, implemented a standalone solver, and reproduced its archived 32-mode baseline exactly, "
     "and ran 36 safety-guarded cases covering convergence, topology, temperature, asymmetry and coupling strength. "
     "The numerical scheme converges: from n_b = 96 to 128 the maximum off-diagonal shift changes by 1.3e-10 relative "
     "(chain) and 1.7e-9 (triangle), every off-diagonal entry changes by at most 2.4e-9 relative except the tiny chain "
@@ -976,15 +981,18 @@ para(
 
 h1("Data and Code Reproducibility")
 para(
-    "The release package QBOX_QUANTUM_RESEARCH/ contains all code, data, results, figures, literature metadata, "
-    "environment files, tests and documents. Main entry points: src/simulation/run_experiments.py (36 cases, about "
-    "24 s), src/validation/independent_validation.py (about 1 s), src/analysis/analyze.py (tables and figures), "
+    "The public repository contains all code, data, results, figures, literature metadata, environment files, tests "
+    "and documents. The core solver is the standalone implementation src/simulation/standalone_solver.py; it does not "
+    "require the external Q-Box V1 application. The archived 32-mode baseline summary is stored unmodified in "
+    "data/reference/archived_baseline_summary.json. Main entry points: src/simulation/run_experiments.py (36 cases, "
+    "about 24 s), src/validation/independent_validation.py (about 1 s), src/analysis/analyze.py (tables and figures), "
     "literature/build_literature.py, environment/collect_environment.py, tests/test_research_package.py and "
     "manuscript/build_manuscript.py. The environment was Python 3.12.10 with numpy 2.5.5, scipy 1.18.1, matplotlib "
     "3.11.2, python-docx 1.2.0, reportlab 5.2.0 and pillow 13.0.0 on Windows 11 (10.0.26300, AMD64); the exact "
-    "package list is in environment/requirements-lock.txt. The original Q-Box source, tests and archived run were not "
-    "modified. File hashes are in environment/checksums_sha256.txt. Step-by-step commands and expected outputs are in "
-    "REPRODUCIBILITY.md. All results in this manuscript come from the files in results/, data/processed/ and figures/."
+    "package list is in environment/requirements-lock.txt and pyproject.toml. The original Q-Box V1 application is "
+    "not included and was not modified; the standalone solver reproduces the archived baseline exactly. File hashes "
+    "are in environment/checksums_sha256.txt. Step-by-step commands and expected outputs are in REPRODUCIBILITY.md. "
+    "All results in this manuscript come from the files in results/, data/processed/ and figures/."
 )
 
 # ----------------------------------------------------------------------------

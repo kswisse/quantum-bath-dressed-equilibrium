@@ -1,0 +1,73 @@
+{
+  "qbox_version": "1.0.1",
+  "model": "finite-discretized three-site harmonic network with independent Ohmic baths",
+  "calculation": "equilibrium Gaussian covariance; finite bath; CPU-only",
+  "not_included": [
+    "Redfield/Lindblad time evolution",
+    "continuum bath",
+    "laboratory experiment",
+    "quantum hardware"
+  ],
+  "parameters": {
+    "bath_modes_per_reservoir": 32,
+    "beta": 2.0,
+    "eta": [
+      0.01,
+      0.04,
+      0.08
+    ],
+    "omega0": 1.0,
+    "spring": 0.15,
+    "cutoff": 6.0,
+    "nu_max": 60.0
+  },
+  "created_utc": "2026-12-25T17:34:50.158790+00:00",
+  "results": [
+    {
+      "topology": "chain",
+      "bath_modes_per_reservoir": 32,
+      "beta": 2.0,
+      "min_full_stiffness_eigenvalue": 0.006674242687131473,
+      "min_system_symplectic_eigenvalue": 0.6037072442777573,
+      "max_abs_bath_induced_offdiagonal_deltaC": 0.00011529762212521971,
+      "deltaC_12_real": 4.812600358181096e-05,
+      "deltaC_13_real": 1.4969264249221556e-06,
+      "deltaC_23_real": 0.00011529762212521971
+    },
+    {
+      "topology": "triangle",
+      "bath_modes_per_reservoir": 32,
+      "beta": 2.0,
+      "min_full_stiffness_eigenvalue": 0.006680293862588475,
+      "min_system_symplectic_eigenvalue": 0.6015612964946022,
+      "max_abs_bath_induced_offdiagonal_deltaC": 0.0001145224499289367,
+      "deltaC_12_real": 4.890928156512514e-05,
+      "deltaC_13_real": 8.640252060024972e-05,
+      "deltaC_23_real": 0.0001145224499289367
+    }
+  ],
+  "validations": [
+    {
+      "topology": "chain",
+      "checks": {
+        "positive_stiffness": true,
+        "gaussian_uncertainty": true,
+        "finite_values": true,
+        "symmetric_covariance_Q": true,
+        "symmetric_covariance_P": true
+      },
+      "all_passed": true
+    },
+    {
+      "topology": "triangle",
+      "checks": {
+        "positive_stiffness": true,
+        "gaussian_uncertainty": true,
+        "finite_values": true,
+        "symmetric_covariance_Q": true,
+        "symmetric_covariance_P": true
+      },
+      "all_passed": true
+    }
+  ]
+}

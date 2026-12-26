@@ -1,8 +1,8 @@
 # Scientific Limitations
 
-**Package:** QBOX_QUANTUM_RESEARCH 1.0.0
+**Package:** QBOX_QUANTUM_RESEARCH 1.0.0 (release-hardening revision)
 **Author:** Nguyen Dinh Trong Khang
-**Date:** 2026-12-26
+**Date:** 2026-12-26; release-hardening note 2026-12-27
 
 This document lists what the present study does **not** establish. It is a companion to the Limitations section of the manuscript.
 
@@ -50,7 +50,7 @@ This document lists what the present study does **not** establish. It is a compa
 ## 6. Novelty and literature
 
 - The physical effect of bath-induced equilibrium correlations and bath-mediated interactions in coupled harmonic systems is **not new**. Yeo and Shim (Phys. Rev. E 111, 024116, 2025) give an exact nonperturbative derivation of mean-force Gibbs-state covariances for coupled harmonic systems with multiple thermal baths and identify boundary skin-effect decay. Du, Wang, and Ma (Phys. Rev. E 111, 024139, 2025) treat finite-bath mean-force descriptions. Hilt, Thomas, and Lutz (2011), Campisi, Talkner, and Hanggi (2009), Rivas (2020), Timofeev and Trushechkin (2022), and Burke, Nakerst, and Haque (2024) establish the Hamiltonian-of-mean-force framework and its expansions.
-- This work does **not** claim priority for the underlying effect, a new exact analytic solution, or a new thermodynamic identity. Its contribution is a finite-bath discretization convergence audit, a fair normalization comparison of two three-site topologies, an independent benchmark set, a clarified stability diagnostic, and a reproducible release.
+- This work does **not** claim priority for the underlying effect, a new exact analytic solution, or a new thermodynamic identity. Its contribution is a finite-bath discretization convergence audit, a fair normalization comparison of two three-site topologies, an independent benchmark set, a clarified stability diagnostic, a standalone implementation, and a reproducible release.
 - The literature review is a targeted audit of 31 references, not a systematic PRISMA-style review. Metadata (authors, title, year, venue, volume, pages/article, DOI) were verified on 2026-12-25 via Crossref and OpenAlex. Full texts were not systematically re-derived; statements about their content rely on titles/abstracts and standard knowledge of the field. Some relevant papers may have been missed.
 - The manuscript labels benchmark expansions as established or standard where applicable. Any forward-looking statement in the Discussion/Conclusion is identified as a suggestion for future work, not as a result.
 
@@ -65,3 +65,4 @@ This document lists what the present study does **not** establish. It is a compa
 
 - The safety envelope was Windows 11, CPU-only, 2 threads, below-normal priority, 60 s timeout per case, and at least 8 GiB free RAM. The study does not assess performance on other hardware, nor does it test stress, thermal, or long-duration behavior.
 - The "no GPU" choice is part of the protocol; the calculation is small enough that GPU acceleration is unnecessary for the stated scope.
+- The repository contains a clean standalone solver and an archived baseline reference. It does not include or depend on the original Q-Box V1 application. The standalone solver reproduces all 12 archived 32-mode comparison observables with zero absolute difference under the documented tolerance.

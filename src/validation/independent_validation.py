@@ -1,6 +1,6 @@
 """Independent validation calculations for the Q-Box Gaussian equilibrium model.
 
-This module does NOT call the original Q-Box solver for its main benchmarks:
+This module does NOT call the finite-bath Gauss-Legendre solver for its main benchmarks:
   1. Continuum-bath Gaussian covariance via a Matsubara (imaginary-frequency)
      sum with the exact Ohmic self-energy of the Caldeira-Leggett bath.
   2. Alternative finite-bath discretization using Gauss-Laguerre quadrature
@@ -28,9 +28,15 @@ from scipy.linalg import eigh, expm
 from scipy.special import sici
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[2]
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
+SIM_DIR = PACKAGE_ROOT / "src" / "simulation"
+if str(SIM_DIR) not in sys.path:
+    sys.path.insert(0, str(SIM_DIR))
+
+from standalone_solver import (  # noqa: E402
+    full_stiffness,
+    equilibrium_covariance,
+    local_annihilator_coherence,
+)
 
 
 # ---------------------------------------------------------------------------
@@ -256,7 +262,6 @@ def high_temperature_limit(topology="chain", eta=(0.01, 0.04, 0.08),
                            beta=1e-3):
     """Classical limit: Q_s -> (1/beta) Ksys^{-1}, P_s -> (1/beta) I,
     so deltaC -> 0.  Check with the finite-bath solver."""
-    from qbox.solvers.gaussian_finite_bath import full_stiffness, equilibrium_covariance
     Ksys, K, _ = full_stiffness(topology, eta, omega0, spring, cutoff, n_bath, 60.0)
     Qf, Pf, _ = equilibrium_covariance(K, beta)
     Qs, Ps = Qf[:3, :3], Pf[:3, :3]
@@ -283,7 +288,6 @@ def high_temperature_limit(topology="chain", eta=(0.01, 0.04, 0.08),
 
 
 def symmetry_checks(n_bath=96, beta=2.0, omega0=1.0, spring=0.15, cutoff=6.0):
-    from qbox.solvers.gaussian_finite_bath import full_stiffness, equilibrium_covariance, local_annihilator_coherence
     out = {}
     # Chain with eta = (a, b, a) must satisfy deltaC_12 = deltaC_23.
     eta_sym = (0.04, 0.04, 0.04)
@@ -324,9 +328,6 @@ def symmetry_checks(n_bath=96, beta=2.0, omega0=1.0, spring=0.15, cutoff=6.0):
 
 
 def zero_coupling_limit(n_bath=64, beta=2.0, omega0=1.0, spring=0.15, cutoff=6.0):
-    from qbox.solvers.gaussian_finite_bath import (
-        full_stiffness, equilibrium_covariance, local_annihilator_coherence,
-    )
     out = {}
     for topo in ("chain", "triangle"):
         Ksys, K, _ = full_stiffness(topo, (0.0, 0.0, 0.0), omega0, spring, cutoff, n_bath, 60.0)

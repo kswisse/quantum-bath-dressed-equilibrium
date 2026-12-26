@@ -18,11 +18,11 @@ from pathlib import Path
 from datetime import datetime, timezone
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[2]
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
+SIM_DIR = Path(__file__).resolve().parent
+if str(SIM_DIR) not in sys.path:
+    sys.path.insert(0, str(SIM_DIR))
 
-from qbox.core.resource_guard import detect_resources  # noqa: E402
+from resource_guard import detect_resources  # noqa: E402
 
 GIB = 1024 ** 3
 MIN_FREE_RAM_GIB = 8.0
@@ -136,14 +136,14 @@ def main() -> int:
         env[key] = "2"
     env["CUDA_VISIBLE_DEVICES"] = ""
     env["PYTHONNOUSERSITE"] = "1"
-    env["PYTHONPATH"] = str(PROJECT_ROOT) + os.pathsep + env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = str(PACKAGE_ROOT) + os.pathsep + env.get("PYTHONPATH", "")
 
     worker = PACKAGE_ROOT / "src" / "simulation" / "worker_case.py"
     python = sys.executable
 
     for idx, (name, group, spec) in enumerate(unique, start=1):
         # Resource preflight before every case.
-        res = detect_resources(PROJECT_ROOT)
+        res = detect_resources(PACKAGE_ROOT)
         avail_gib = None if res.available_ram_bytes is None else res.available_ram_bytes / GIB
         if avail_gib is None or avail_gib < MIN_FREE_RAM_GIB:
             print(f"[ABORT] RAM preflight failed before {name}: available={avail_gib} GiB")
@@ -158,7 +158,7 @@ def main() -> int:
         try:
             proc = subprocess.run(
                 [python, str(worker), str(spec_path), str(out_path)],
-                cwd=str(PROJECT_ROOT), env=env, text=True,
+                cwd=str(PACKAGE_ROOT), env=env, text=True,
                 capture_output=True, timeout=TIMEOUT_SECONDS, check=False,
             )
             returncode = proc.returncode

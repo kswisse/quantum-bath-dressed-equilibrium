@@ -8,6 +8,8 @@
 
 **Overall recommendation: GO for a Zenodo release (with the residual limitations listed in Section 6).**
 
+**Post-QA release-hardening note (2026-12-27):** This report is the historical QA record for the original 1.0.0 content. A later release-hardening revision replaced the external Q-Box solver dependency with a standalone solver, added the archived baseline summary to `data/reference/`, and updated checksums and documentation. The scientific findings, caveats (DOCX layout not visually inspected; plain-text equations), and GO recommendation are unchanged.
+
 ---
 
 ## 1. Visual inspection results

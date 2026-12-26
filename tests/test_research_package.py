@@ -10,13 +10,12 @@ from pathlib import Path
 import numpy as np
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[1]
-PROJECT_ROOT = PACKAGE_ROOT.parent
 SIM_DIR = PACKAGE_ROOT / "src" / "simulation"
-for p in (str(PROJECT_ROOT), str(SIM_DIR)):
-    if p not in sys.path:
-        sys.path.insert(0, p)
+if str(SIM_DIR) not in sys.path:
+    sys.path.insert(0, str(SIM_DIR))
 
 import model_core  # noqa: E402
+import standalone_solver  # noqa: E402
 
 BASE = dict(topology="chain", bath_modes=12, beta=2.0, eta=[0.01, 0.04, 0.08],
             omega0=1.0, spring=0.15, cutoff=6.0, nu_max=60.0,
@@ -65,8 +64,14 @@ class ResearchPackageTests(unittest.TestCase):
         self.assertAlmostEqual(o["deltaC_23"], s["deltaC_12"], delta=1e-12)
         self.assertAlmostEqual(o["deltaC_12"], s["deltaC_23"], delta=1e-12)
 
+    def test_standalone_solver_is_local(self):
+        solver_path = Path(standalone_solver.__file__).resolve()
+        self.assertTrue(str(solver_path).startswith(str(PACKAGE_ROOT.resolve())))
+        self.assertEqual(solver_path.name, "standalone_solver.py")
+        self.assertTrue((PACKAGE_ROOT / "data" / "reference" / "archived_baseline_summary.json").exists())
+
     def test_baseline_32_mode_reproduction(self):
-        orig_path = PROJECT_ROOT / "runs" / "run20261226003449633600" / "summary.json"
+        orig_path = PACKAGE_ROOT / "data" / "reference" / "archived_baseline_summary.json"
         orig = {r["topology"]: r for r in json.loads(orig_path.read_text(encoding="utf-8"))["results"]}
         pairs = {
             "min_full_stiffness_eigenvalue": "min_full_stiffness_eigenvalue",

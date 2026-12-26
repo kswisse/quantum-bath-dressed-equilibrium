@@ -116,5 +116,5 @@
   ],
   "all_passed": true,
   "max_abs_diff": 0.0,
-  "original_source": "runs\\run20261226003449633600\\summary.json"
+  "original_source": "data/reference/archived_baseline_summary.json"
 }

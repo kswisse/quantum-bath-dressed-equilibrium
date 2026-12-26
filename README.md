@@ -1,32 +1,61 @@
 # Q-Box Research Release: Three-Site Harmonic Networks with Finite Discretized Baths
 
 **Author:** Nguyen Dinh Trong Khang
-**Release:** 1.0.0 (2026-12-26)
+**Release:** 1.0.0 (2026-12-26; release-hardening revision)
 **Peer review status:** This research has not undergone peer review.
 **Research question:** How do oscillator-network topology (chain vs triangle) and asymmetric bath coupling change bath-dressed equilibrium correlations in finite three-site harmonic networks, and which differences survive bath-discretization convergence and fair coupling normalization?
 
-This repository contains the complete research release package from the Q-Box project. It is layered on top of the original Q-Box V1 solver and contains the experiment code, raw and processed data, result tables, figures, independent validation benchmarks, verified literature matrix, tests, and the manuscript (DOCX and PDF).
+This repository is the self-contained research release package from the Q-Box project. It contains a standalone implementation of the finite-bath Gaussian equilibrium solver, the experiment and safety code, raw and processed data, result tables, figures, independent validation benchmarks, verified literature matrix, tests, and the manuscript in DOCX and PDF.
 
-The original Q-Box V1 application (the `qbox/` Python package, the project-local `.venv/`, and the archived baseline run `runs/run20261226003449633600/summary.json`) is **not included** in this repository. Re-running simulations, tests, or the baseline comparison requires that application one directory level above this repository. The archived raw data, results, figures, manuscripts, and checksums can be read without it.
+No parent Q-Box application, private local file, absolute local path, external baseline file, or pre-existing virtual environment is required to install, test, and run this repository.
 
-The model is a **finite-discretized Gaussian equilibrium Caldeira-Leggett model**. It is not a Redfield/Lindblad time-evolution solver, not a continuum-bath solver, and not a laboratory experiment. The continuum Matsubara calculation is used only as an independent numerical benchmark.
+The model is a **finite-discretized Gaussian equilibrium Caldeira-Leggett model**. It is not a Redfield/Lindblad time-evolution solver, not a continuum-bath solver, not a laboratory experiment, and not a quantum-hardware experiment. The continuum Matsubara calculation is used only as an independent numerical benchmark.
+
+## Model and numerical method
+
+Three unit-mass harmonic sites form either an open chain with edges (1, 2) and (2, 3) or a closed triangle with edges (1, 2), (2, 3), and (1, 3). The Hamiltonian in units `hbar = k_B = masses = 1` is
+
+```text
+H = (1/2) p^T p + (1/2) q^T K_sys q
+    + sum_{i,k} [ p_{i,k}^2 / 2
+                  + (1/2) nu_{i,k}^2 (x_{i,k} - (c_{i,k}/nu_{i,k}^2) q_i)^2 ].
+```
+
+- **Bare system:** `k_sys = diag(omega_i^2) + kappa L`, with `L` the graph Laplacian, `omega_i = omega_0 + onsite_detuning_i`, equal edge spring `kappa`, and `omega_0 = 1.0` in the reported cases.
+- **Bath spectral density:** Ohmic with exponential cutoff, `J(nu) = eta_i * nu * exp(-nu / cutoff)`, with three independent baths. The baseline is `eta = (0.01, 0.04, 0.08)`, `cutoff = 6.0`, and `nu_max = 60.0`.
+- **Finite discretization:** each bath uses `n_b` Gauss-Legendre nodes on `[0, nu_max]`, with coupling weights `c_k^2 = (2/pi) J(nu_k) nu_k w_k`. The convergence scan uses `n_b = 16, 32, 64, 96, 128`.
+- **Counterterm:** each site receives `sum_k c_k^2 / nu_k^2` on its diagonal, matching the Caldeira-Leggett coordinate-coupled convention. The finite cutoff leaves a fixed relative difference of about `4.54e-5` from the infinite-cutoff analytic value `(2/pi) eta cutoff`.
+- **Equilibrium covariance:** the full stiffness matrix `K_full` is diagonalized. With normal frequencies `omega_j`, the Gaussian covariance blocks are `Q = (1/2) K_full^{-1/2} coth(beta K_full^{1/2}/2)` and `P = (1/2) K_full^{1/2} coth(beta K_full^{1/2}/2)`. The system covariance is the upper-left `3 x 3` block.
+- **Observable:** `deltaC = C_with_bath - C_bare`, where `C = (1/2)(omega_0 Q + P/omega_0) - (1/2) I`. Reported quantities are the three off-diagonal entries, their maximum absolute value, the Frobenius norm, and the minimum system symplectic eigenvalue.
+- **Stability diagnostics:** positive definiteness of `K_sys`, the Schur complement of `K_full` with respect to the bath block, positive eigenvalues of `Q` and `P`, and symplectic eigenvalues at or above `1/2`. The archived quantity `min_full_stiffness_eigenvalue` is shown to be the squared lowest bath frequency, not a system-stability measure.
 
 ## Main findings (all computed in this package)
 
-1. **Baseline reproduction:** the 32-mode chain and triangle results match the archived original run `runs/run20261226003449633600/summary.json` with `max_abs_diff = 0.0` (12/12 comparisons passed).
+1. **Baseline reproduction:** the standalone 32-mode chain and triangle solver matches the archived baseline summary `data/reference/archived_baseline_summary.json` with `max_abs_diff = 0.0` (12/12 comparisons passed, tolerance `1e-12 + 1e-9 * |old|`).
 2. **Discretization convergence:** between `n_b = 16` and `32` the dominant off-diagonal covariance changes by a relative amount of about `7.3e-5`. The maximum off-diagonal shift changes by `1.9e-9` (chain) and `3.4e-9` (triangle) from `n_b = 64` to `96`, and by `1.3e-10` (chain) and `1.7e-9` (triangle) from `n_b = 96` to `128`. The small chain endpoint pair `deltaC_13` has the largest relative change (`1.5e-7`, absolute `2.2e-13`) between `96` and `128`. At `n_b = 128`, finite-bath results agree with the independent continuum Matsubara benchmark to `4.3e-11` absolute in `max|deltaC_ij|` and `2.0e-8` in the minimum symplectic eigenvalue.
-3. **Stability audit:** the original `min_full_stiffness_eigenvalue` is the squared lowest bath node (`nu_1^2`, scaling as `n_b^-4`), not a system-stability indicator. The Schur-complement stiffness equals `K_sys` (minimum eigenvalue `1.0`), and the physical system symplectic eigenvalue stays above `0.5`.
+3. **Stability audit:** the archived `min_full_stiffness_eigenvalue` is the squared lowest bath node (`nu_1^2`, scaling as `n_b^-4`), not a system-stability indicator. The Schur-complement stiffness equals `K_sys` (minimum eigenvalue `1.0`), and the physical system symplectic eigenvalue stays above `0.5`.
 4. **Topology under fair normalization:** under equal edge springs (`kappa = 0.15`), chain and triangle differ by only `-0.67%` in `max|deltaC_ij|` and `-0.98%` in `||deltaC||_F`, but the pair pattern differs strongly (`deltaC_13` is `57.7x` larger in the triangle because of the direct 1-3 edge). Under equal total edge spring (protocol B1), the chain `max|deltaC_ij|` is `32.1%` larger; under equal interaction Frobenius norm (protocol B2), it is `24.7%` larger. The Frobenius norms stay within `0.5%` in both fair-budget protocols.
 5. **Temperature, asymmetry, coupling:** the bath-induced covariance shift is non-monotonic in `beta` and peaks at `beta = 4` among the tested points. At fixed total coupling, stronger asymmetry redistributes pair correlations without changing the sign of the effect. `max|deltaC_ij|` scales linearly with coupling scale `s` to within about `2.2%` over `s = 0.25-2`.
 6. **Independent validation:** continuum Matsubara, alternative Gauss-Laguerre discretization, Fock-space exact diagonalization, analytic high-temperature expansion, symmetry limits, zero-coupling limit, and weak-coupling scaling all pass their checks.
 
+## Validation and tolerances
+
+- **Archived baseline:** all 12 observables (6 per topology) agree with the archived 32-mode summary with absolute difference `0.0`.
+- **Continuum Matsubara benchmark:** exact Ohmic self-energy, finite Matsubara sum plus analytic tail; at `n_b = 128` the difference is about `4.3e-11` in `max|deltaC_ij|` and `2.0e-8` in the minimum symplectic eigenvalue.
+- **Gauss-Laguerre bath:** alternative finite-bath quadrature on `[0, infinity)` with `n_b = 32, 64, 128`; at `n_b = 128` it agrees with the continuum benchmark at the `1e-10` level.
+- **Fock benchmark:** two coupled oscillators with **no bath**, truncated at `N = 8` states per mode (dimension 64); checks covariance conventions at the `1e-5` level, not finite-bath or three-site Fock physics.
+- **Analytic limits:** high-temperature expansion, zero-coupling limit, bath-swap symmetry, and weak-coupling scaling.
+- **Internal case checks:** 11 checks per case, including positive stiffness, Schur-complement equality, finite and symmetric covariances, positive `Q` and `P`, symplectic floor, real `deltaC`, and nonnegative counterterms. All 36 archived cases pass all 396 checks.
+- **Package tests:** 9 unit tests cover local solver presence, internal checks, symplectic floor, counterterm tail, zero coupling, bath-swap symmetry, exact 32-mode baseline reproduction, result tables and validation, and figures.
+
 ## Scope and limitations
 
-- This is a finite-discretized Gaussian equilibrium Caldeira-Leggett calculation. It is not a continuum-bath solver and not a Redfield/Lindblad time-evolution experiment.
-- Only three sites, two topologies, three independent Ohmic baths at one common temperature, and the parameter grid listed in `SCIENTIFIC_LIMITATIONS.md` are covered.
+- This is a finite-discretized Gaussian equilibrium Caldeira-Leggett calculation. It is not a continuum-bath solver and not a Redfield/Lindblad time-evolution experiment. It computes no dynamics, transport, steady states, or thermodynamic work.
+- Only three sites, two topologies, three independent Ohmic baths at one common temperature, and the parameter grid in `SCIENTIFIC_LIMITATIONS.md` are covered.
 - The finite cutoff `nu_max = 60` leaves a fixed counterterm offset of about `4.54e-5` relative to the infinite-cutoff value. Convergence statements apply only to the tested observables and parameter ranges.
 - The DOCX layout has **not** been independently inspected visually. Mathematical equations are plain-text notation, not typeset mathematics.
-- The original Q-Box V1 application and its archived baseline run are external dependencies and are not part of this repository.
+- This research has **not undergone peer review**.
+- The study does **not** claim a new physical mechanism or priority. See the novelty position below.
 
 See `SCIENTIFIC_LIMITATIONS.md` for the full list.
 
@@ -34,19 +63,32 @@ See `SCIENTIFIC_LIMITATIONS.md` for the full list.
 
 The existence of bath-induced equilibrium correlations and bath-mediated interactions in coupled harmonic systems is **already established** in the literature. The closest prior work is Yeo and Shim, *Phys. Rev. E* **111**, 024116 (2025), which derives exact mean-force Gibbs-state covariances for coupled harmonic systems with multiple thermal baths and a boundary skin effect. The present work does **not** claim a new physical mechanism or priority for the effect.
 
-The defensible contribution is a **quantitative benchmark and audit**: finite-bath discretization convergence, fair topology normalization, independent cross-checks, a corrected stability diagnostic, and a deterministic reproducible release with verified references. See `SCIENTIFIC_LIMITATIONS.md` and the manuscript for details.
+The defensible contribution is a **quantitative benchmark and audit**: finite-bath discretization convergence, fair topology normalization, independent cross-checks, a corrected stability diagnostic, a standalone reproducible solver, and verified references. See `SCIENTIFIC_LIMITATIONS.md` and the manuscript for details.
 
 ## Directory layout
 
-```
+```text
 quantum-bath-dressed-equilibrium/   # repository root
+  pyproject.toml              # project metadata and pinned direct dependencies
+  README.md
+  REPRODUCIBILITY.md
+  SCIENTIFIC_LIMITATIONS.md
+  CHANGELOG.md
+  LICENSE_DECISION_BRIEF.md   # licensing options; no license chosen yet
+  ZENODO_RELEASE_CHECKLIST.md
+  ZENODO_METADATA_DRAFT.md
+  FINAL_QA_REPORT.md          # historical QA report for release 1.0.0
+  provenance_matrix.csv
   manuscript/
     build_manuscript.py       # builds the DOCX and PDF from package results
     research_paper.docx
     research_paper.pdf
   src/
     simulation/
-      model_core.py           # extended solver + audit diagnostics
+      standalone_solver.py    # self-contained Gauss-Legendre Gaussian solver
+      resource_guard.py       # read-only RAM/disk/CPU checks and priority control
+      safe_env.py             # CPU-only, two-thread environment limits
+      model_core.py           # solver wrapper plus audit diagnostics
       worker_case.py          # fail-closed single-case worker
       run_experiments.py      # sequential, safety-guarded experiment runner
     validation/
@@ -54,6 +96,8 @@ quantum-bath-dressed-equilibrium/   # repository root
     analysis/
       analyze.py              # tables, baseline check, figures
   data/
+    reference/
+      archived_baseline_summary.json  # unmodified archived 32-mode baseline
     raw/
       case_index.json         # 36 unique cases, aliases, safety metadata
       cases/                  # one JSON per case (matrices, checks, timings)
@@ -91,65 +135,75 @@ quantum-bath-dressed-equilibrium/   # repository root
     checksums_sha256.txt
   tests/
     test_research_package.py
-  README.md
-  REPRODUCIBILITY.md
-  SCIENTIFIC_LIMITATIONS.md
-  CHANGELOG.md
 ```
 
 ## Requirements
 
-- Windows 11 64-bit (the release was run on Windows 11, version 10.0.26300, AMD64).
-- Python 3.12.10 in the existing project-local `.venv` at the repository root.
-- Packages: numpy 2.5.5, scipy 1.18.1, matplotlib 3.11.2, python-docx 1.2.0, reportlab 5.2.0, pillow 13.0.0. Exact frozen versions are in `environment/requirements-lock.txt`.
+- **Tested environment:** Windows 11 64-bit (version 10.0.26300, AMD64), Python 3.12.10, and the exact package versions in `environment/requirements-lock.txt`.
+- **Direct dependencies:** numpy 2.5.5, scipy 1.18.1, matplotlib 3.11.2, python-docx 1.2.0, reportlab 5.2.0, pillow 13.0.0.
+- **Python version:** `pyproject.toml` requires Python 3.12 (`>=3.12,<3.13`).
+- **Linux/WSL:** the commands are expected to work, but this release was not tested on Linux or WSL. Treat it as untested.
 
-No package was installed globally. No GPU, CUDA, registry, driver, power-plan, or administrator change was made.
+No global Python packages, GPU drivers, CUDA runtime, or system-level dependencies are needed.
 
-## Exact commands (Windows 11, PowerShell)
+## Clean-clone installation (Windows 11)
 
-The commands below are the commands used in the original layout: this package was stored as `QBOX_QUANTUM_RESEARCH/` inside a parent Q-Box V1 project root that contains `qbox/`, `.venv/`, and `runs/`. That parent application is not part of this public repository. To rerun from a clone, place this repository one level below a local Q-Box V1 checkout, or use a Python environment that has the original `qbox` package on its path.
-
-Run from the original Q-Box V1 project root:
-
-```powershell
-Set-Location QBOX_QUANTUM_RESEARCH
-
-# 1. Optional: regeneration of the 36 simulation cases (about 24 s total).
-..\.venv\Scripts\python.exe src\simulation\run_experiments.py
-
-# 2. Independent validation benchmarks (about 1 s).
-..\.venv\Scripts\python.exe src\validation\independent_validation.py
-
-# 3. Result tables and figures.
-..\.venv\Scripts\python.exe src\analysis\analyze.py
-
-# 4. Literature metadata check and bibliography build.
-..\.venv\Scripts\python.exe literature\build_literature.py
-
-# 5. Environment information and package lock.
-..\.venv\Scripts\python.exe environment\collect_environment.py
-
-# 6. New package tests.
-..\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v
-
-# 7. Rebuild the manuscript (DOCX and PDF).
-..\.venv\Scripts\python.exe manuscript\build_manuscript.py
-```
-
-To run the original Q-Box solver tests (from the repository root):
+Run from the repository root in PowerShell:
 
 ```powershell
-Set-Location ..
-.\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r environment\requirements-lock.txt
 ```
 
-Git Bash equivalent for the simulation step:
+This installs only into the repository-local `.venv` and uses the pinned lock file. No administrator privileges are needed.
+
+Optional Linux/WSL installation (not tested for this release):
 
 ```bash
-cd QBOX_QUANTUM_RESEARCH
-OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 CUDA_VISIBLE_DEVICES= \
-  ../.venv/Scripts/python.exe src/simulation/run_experiments.py
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r environment/requirements-lock.txt
 ```
+
+## Reproduction commands (from repository root)
+
+Set the CPU-only and two-thread limits in the current PowerShell session first:
+
+```powershell
+$env:OMP_NUM_THREADS="2"
+$env:OPENBLAS_NUM_THREADS="2"
+$env:MKL_NUM_THREADS="2"
+$env:VECLIB_MAXIMUM_THREADS="2"
+$env:NUMEXPR_NUM_THREADS="2"
+$env:BLIS_NUM_THREADS="2"
+$env:CUDA_VISIBLE_DEVICES=""
+
+# 1. Run the package tests, including the exact 32-mode baseline comparison.
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v
+
+# 2. Re-run independent validation benchmarks (about 1 s).
+.\.venv\Scripts\python.exe src\validation\independent_validation.py
+
+# 3. Regenerate result tables and figures from the archived raw data.
+.\.venv\Scripts\python.exe src\analysis\analyze.py
+
+# 4. Optional: regenerate all 36 simulation cases (about 24 s).
+#    This rewrites raw JSON timing data and logs, so checksums of those files change.
+.\.venv\Scripts\python.exe src\simulation\run_experiments.py
+
+# 5. Optional: rebuild the manuscript DOCX and PDF.
+.\.venv\Scripts\python.exe manuscript\build_manuscript.py
+```
+
+Verify the pristine release checksums from Git Bash before regenerating files:
+
+```bash
+sha256sum -c environment/checksums_sha256.txt --quiet && echo CHECKSUMS_OK
+```
+
+The full grid run is optional. The tests and baseline comparison are the smallest acceptance check. Use two threads for exact agreement: with default BLAS threading, the last few digits of some quadrature results can differ.
 
 ## Safety limits used for the experiments
 
@@ -159,13 +213,16 @@ OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 CUDA_VISIBLE_DEVICES=
 - At least 8.0 GiB available physical RAM checked before every case (observed range 18.99-19.03 GiB).
 - One simulation worker process at a time; 60 s timeout per case.
 - At most 128 bath modes per reservoir (the largest case is 128).
-- All output written inside `QBOX_QUANTUM_RESEARCH/`; the original `runs/`, `examples/`, `qbox/`, and `tests/` files were not modified.
+- No stress tests, GPU work, overclocking, undervolting, administrator privileges, driver/BIOS/registry/power-plan changes, background services, or automatic startup tasks.
+- Files are written only inside the repository. The archived raw run is preserved.
 
-Observed budget for the completed run: 36/36 cases with `status = ok`, all 11 internal checks passed in every case, total wall time 23.85 s, maximum single-case wall time 0.705 s, maximum in-process compute time 0.0536 s, maximum peak working set 62.4 MiB.
+Observed budget for the archived 36-case run: 36/36 cases with `status = ok`, all 11 internal checks passed in every case, total wall time 23.85 s, maximum single-case wall time 0.705 s, maximum in-process compute time 0.0536 s, maximum peak working set 62.4 MiB.
 
 ## What is original vs. new
 
-- **Original Q-Box V1 (unchanged):** `qbox/solvers/gaussian_finite_bath.py`, `qbox/worker.py`, `qbox/cli.py`, `qbox/core/`, original tests, original runs.
-- **New in this package:** audit diagnostics, safety-guarded experiments, independent validation, result tables, figures, literature audit, tests, documents, manuscript.
+- **Original Q-Box V1 formulation and archived baseline:** the finite-bath Gaussian equilibrium model and the archived 32-mode summary in `data/reference/archived_baseline_summary.json`. The original Q-Box V1 application itself is not included in this repository.
+- **New in this package:** a clean standalone solver (`src/simulation/standalone_solver.py`) that implements the documented equations without an external dependency, local safety helpers, audit diagnostics, safety-guarded experiments, independent validation, result tables, figures, literature audit, tests, documents, and the manuscript.
 
-See `REPRODUCIBILITY.md` for step-by-step verification, `SCIENTIFIC_LIMITATIONS.md` for scope limits, and `CHANGELOG.md` for the change history.
+The standalone solver reproduces the archived baseline exactly (absolute difference `0.0` on all 12 observables), which validates the implementation against the original run.
+
+See `REPRODUCIBILITY.md` for step-by-step verification, `SCIENTIFIC_LIMITATIONS.md` for scope limits, `CHANGELOG.md` for the change history, and `LICENSE_DECISION_BRIEF.md` for the pending licensing decision.

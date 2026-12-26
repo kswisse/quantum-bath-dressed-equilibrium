@@ -2,6 +2,30 @@
 
 All dates are UTC. This changelog covers the new research package only; the original Q-Box V1 files were not modified.
 
+## [Unreleased] - 2026-12-27 (release-hardening branch)
+
+### Added: self-contained reproducibility
+
+- Added `src/simulation/standalone_solver.py`, a clean standalone implementation of the documented finite-bath Gaussian equilibrium equations. It does not import the external Q-Box V1 application.
+- Added local safety helpers `src/simulation/resource_guard.py` and `src/simulation/safe_env.py`, plus `src/simulation/standalone_solver.py`, so simulations and tests do not need the parent Q-Box directory.
+- Added `data/reference/archived_baseline_summary.json` (unmodified archived 32-mode summary) and `data/reference/README.md` with its SHA-256 hash and provenance.
+- Added `pyproject.toml` with pinned direct dependencies and Python requirement `>=3.12,<3.13`.
+- Added `LICENSE_DECISION_BRIEF.md`, `ZENODO_RELEASE_CHECKLIST.md`, and `ZENODO_METADATA_DRAFT.md`. No license was selected and no Zenodo upload was made.
+
+### Changed
+
+- `src/simulation/model_core.py`, `run_experiments.py`, `worker_case.py`, `src/validation/independent_validation.py`, `src/analysis/analyze.py`, `tests/test_research_package.py`, and `environment/collect_environment.py` now use repository-local modules and `data/reference/archived_baseline_summary.json` instead of the parent Q-Box application.
+- Baseline comparison now records `data/reference/archived_baseline_summary.json` as its source. No numerical baseline values changed.
+- Package tests increased from 8 to 9 with a local-solver presence test. All 9 tests pass.
+- `README.md`, `REPRODUCIBILITY.md`, `SCIENTIFIC_LIMITATIONS.md`, and manuscript text now describe the standalone solver, clean-clone install, tested and untested environments, model details, validation tolerances, and limitations. Manuscript DOCX/PDF rebuilt.
+- SHA-256 checksums regenerated after the final release-hardening edits.
+
+### Preserved
+
+- Raw case JSONs, specs, logs, result tables, figures, and independent validation numerical values are unchanged. A 2-thread validation rerun reproduced the archived numerical arrays; only the `created_utc` and `runtime_seconds` metadata fields change on rerun.
+- The standalone solver matches all 12 archived 32-mode baseline observables with absolute difference `0.0`.
+- No license file was added; the licensing decision remains pending the author.
+
 ## [1.0.0] - 2026-12-26
 
 ### Added: simulation and audit

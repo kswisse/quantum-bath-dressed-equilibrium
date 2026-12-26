@@ -1,50 +1,99 @@
 # Reproducibility Guide
 
-**Release:** QBOX_QUANTUM_RESEARCH 1.0.0
+**Release:** QBOX_QUANTUM_RESEARCH 1.0.0 (release-hardening revision)
 **Author:** Nguyen Dinh Trong Khang
-**Date:** 2026-12-26
+**Original release date:** 2026-12-26
 
 All calculations in this package are deterministic. There are no random seeds, no Monte Carlo steps, and no external data downloads for the scientific results.
 
-**External dependency:** the commands in this guide assume the original Q-Box V1 layout, where this package is stored as `QBOX_QUANTUM_RESEARCH/` inside a parent project that contains `qbox/`, `.venv/`, and the archived baseline `runs/run20261226003449633600/summary.json`. The parent Q-Box V1 application is not included in this public repository. Re-running the simulations or tests requires it one directory level above the package; the archived data, results, figures, manuscripts, and checksums can be inspected without it.
+**No external application dependency:** this repository contains its own standalone solver (`src/simulation/standalone_solver.py`), local safety helpers, and the archived 32-mode baseline summary (`data/reference/archived_baseline_summary.json`). A clean clone can run the tests, baseline comparison, validation benchmarks, and analysis without the original Q-Box V1 parent directory.
 
 ## 1. Environment
 
-The package was produced on the following system (recorded in `environment/environment_info.json`):
+The release was produced and tested on:
 
 - Operating system: Windows 11, version 10.0.26300 (AMD64).
 - Processor: AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD.
-- Python: 3.12.10 (64-bit), in the repository-root `.venv`.
+- Python: 3.12.10 (64-bit).
 - numpy 2.5.5, scipy 1.18.1, matplotlib 3.11.2, python-docx 1.2.0, reportlab 5.2.0, pillow 13.0.0.
 
-Exact frozen package versions are in `environment/requirements-lock.txt`. The package was already present in the project-local `.venv`; the research additions (matplotlib, python-docx, reportlab) were installed only into that `.venv`.
+`pyproject.toml` records the direct pinned dependencies and requires Python `>=3.12,<3.13`. `environment/requirements-lock.txt` is the exact frozen package list for the tested environment. Linux and WSL were not tested for this release.
 
-## 2. One-command verification sequence
+No package is installed globally. The commands below create a repository-local `.venv`.
 
-From the original Q-Box V1 project root in Windows 11 PowerShell:
+## 2. Clean-clone installation
+
+Windows 11 PowerShell, from the repository root:
 
 ```powershell
-Set-Location QBOX_QUANTUM_RESEARCH
-..\.venv\Scripts\python.exe src\simulation\run_experiments.py
-..\.venv\Scripts\python.exe src\validation\independent_validation.py
-..\.venv\Scripts\python.exe src\analysis\analyze.py
-..\.venv\Scripts\python.exe literature\build_literature.py
-..\.venv\Scripts\python.exe environment\collect_environment.py
-..\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v
-..\.venv\Scripts\python.exe manuscript\build_manuscript.py
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r environment\requirements-lock.txt
+```
+
+Linux/WSL equivalent (not tested for this release):
+
+```bash
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r environment/requirements-lock.txt
+```
+
+No CUDA installation, GPU driver, system package, or administrator privileges are needed.
+
+## 3. Reproduction sequence
+
+Set the CPU-only and two-thread limits in the current Windows PowerShell session:
+
+```powershell
+$env:OMP_NUM_THREADS="2"
+$env:OPENBLAS_NUM_THREADS="2"
+$env:MKL_NUM_THREADS="2"
+$env:VECLIB_MAXIMUM_THREADS="2"
+$env:NUMEXPR_NUM_THREADS="2"
+$env:BLIS_NUM_THREADS="2"
+$env:CUDA_VISIBLE_DEVICES=""
+```
+
+Run from the repository root:
+
+```powershell
+# 1. Package tests (9 tests, including exact 32-mode baseline comparison).
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v
+
+# 2. Independent validation benchmarks (about 1 s).
+.\.venv\Scripts\python.exe src\validation\independent_validation.py
+
+# 3. Result tables, baseline comparison, and figures.
+.\.venv\Scripts\python.exe src\analysis\analyze.py
+
+# 4. Optional: literature metadata check and bibliography build.
+.\.venv\Scripts\python.exe literature\build_literature.py
+
+# 5. Optional: refresh environment information and lock file.
+.\.venv\Scripts\python.exe environment\collect_environment.py
+
+# 6. Optional: regenerate all 36 simulation cases (about 24 s).
+.\.venv\Scripts\python.exe src\simulation\run_experiments.py
+
+# 7. Optional: rebuild the manuscript DOCX and PDF.
+.\.venv\Scripts\python.exe manuscript\build_manuscript.py
 ```
 
 Expected behavior:
 
-1. `run_experiments.py` writes 36 unique case files, 36 specs, 36 logs, and `data/raw/case_index.json`. It exits with code 0 and prints `All 36 cases completed successfully.` The 46 listed experiment entries contain 10 exact duplicate aliases, which are recorded in `case_index.json` and not re-run.
-2. `independent_validation.py` writes `data/processed/independent_validation.json` and exits with code 0.
-3. `analyze.py` writes `results/*.csv`, `results/baseline_reproduction.json`, `data/processed/*.csv`, and the seven figures in `figures/`.
-4. `build_literature.py` verifies that every DOI in the matrix has a resolved Crossref/OpenAlex record and writes `literature/literature_matrix.csv` and `literature/references.bib`.
-5. `collect_environment.py` refreshes `environment/requirements-lock.txt` and `environment/environment_info.json`.
-6. The new package test suite runs 8 tests; all must pass. The original Q-Box tests are run separately from the repository root (`4 tests`, all pass).
-7. `build_manuscript.py` reads the CSV/JSON result files and figures, then writes `manuscript/research_paper.docx` and `manuscript/research_paper.pdf`.
+1. The package tests run 9 tests; all must pass. The baseline test checks the standalone solver at 32 modes against the archived summary with tolerance `1e-12 + 1e-9 * |old|`.
+2. `independent_validation.py` writes `data/processed/independent_validation.json`. The numerical arrays are deterministic with the two-thread limit. The `created_utc` and `runtime_seconds` fields change on every run.
+3. `analyze.py` writes `results/*.csv`, `results/baseline_reproduction.json`, `data/processed/*.csv`, and the seven figures in `figures/`. With the two-thread limit it reproduces the archived CSV values and PNG figures byte-for-byte in the tested environment.
+4. `build_literature.py` checks the stored Crossref/OpenAlex records and rebuilds `literature/literature_matrix.csv` and `literature/references.bib`.
+5. `collect_environment.py` refreshes `environment/requirements-lock.txt` and `environment/environment_info.json`. The lock file can pick up a newer pip-created timestamp.
+6. `run_experiments.py` writes 36 unique case files, 36 specs, 36 logs, and `data/raw/case_index.json`. It exits with code 0 and prints `All 36 cases completed successfully.` The 46 listed experiment entries contain 10 exact duplicate aliases, which are recorded in `case_index.json` and not re-run. Timings, RAM values, and log timestamps change in a new run.
+7. `build_manuscript.py` reads the CSV/JSON result files and figures, then writes `manuscript/research_paper.docx` and `manuscript/research_paper.pdf`. DOCX/PDF metadata timestamps change, so their checksums change.
 
-## 3. Reference run and observed values
+The full 36-case grid is optional. The tests plus the baseline comparison are the smallest acceptance check.
+
+## 4. Reference run and observed values
 
 Reference run recorded in `data/raw/case_index.json`:
 
@@ -69,7 +118,7 @@ Key deterministic reference values (at `n_b = 96`, `beta = 2`, `kappa = 0.15`, `
 
 Baseline reproduction (`results/baseline_reproduction.json`):
 
-- Source: original archived run `runs/run20261226003449633600/summary.json`.
+- Source: `data/reference/archived_baseline_summary.json` (unmodified copy of the archived 32-mode Q-Box V1 summary).
 - 12 observable comparisons (6 per topology), tolerance `1e-12 + 1e-9 * |old|`.
 - Result: `all_passed = true`, `max_abs_diff = 0.0`.
 
@@ -78,22 +127,29 @@ Smallest numerical changes between `n_b = 96` and `n_b = 128` (from `data/proces
 - Chain: `max|deltaC_ij|` relative change `1.33e-10`; `deltaC_12` `1.22e-9`; `deltaC_13` `1.49e-7` (absolute change about `2.2e-13`); `nu_min` `4.88e-13`.
 - Triangle: `max|deltaC_ij|` relative change `1.72e-9`; `deltaC_12` `2.40e-9`; `deltaC_13` `1.83e-9`; `nu_min` `3.48e-13`.
 
-## 4. Baseline reproduction method
+## 5. Baseline reproduction method
 
-The new package imports the original solver (`qbox.solvers.gaussian_finite_bath`) for the core Gaussian covariance calculation, then adds diagnostic quantities around it. This makes the 32-mode baseline bit-for-bit consistent with the archived original run. The comparison keys are:
+`src/simulation/standalone_solver.py` is a clean, self-contained implementation of the documented Caldeira-Leggett Hamiltonian and Gaussian covariance equations. It uses Gauss-Legendre bath discretization, the counterterm-corrected stiffness matrix, eigendecomposition of `K_full`, and the same `deltaC` definition as the archived baseline. `src/simulation/model_core.py` adds audit diagnostics around the standalone solver.
+
+The archived summary is stored in `data/reference/archived_baseline_summary.json`. Its SHA-256 hash matches the original archived file. The standalone solver reproduces all 32-mode baseline observables with absolute difference `0.0`. The comparison keys are:
 
 - `min_full_stiffness_eigenvalue`
 - `min_system_symplectic_eigenvalue`
-- `max_abs_offdiagonal_deltaC` (original key: `max_abs_bath_induced_offdiagonal_deltaC`)
-- `deltaC_12` (original key: `deltaC_12_real`)
-- `deltaC_13` (original key: `deltaC_13_real`)
-- `deltaC_23` (original key: `deltaC_23_real`)
+- `max_abs_offdiagonal_deltaC` (archived key: `max_abs_bath_induced_offdiagonal_deltaC`)
+- `deltaC_12` (archived key: `deltaC_12_real`)
+- `deltaC_13` (archived key: `deltaC_13_real`)
+- `deltaC_23` (archived key: `deltaC_23_real`)
 
-The original `qbox/` source, original `tests/`, original `runs/`, and original `examples/` were not edited. No backup of original source files was needed because no original source file was modified.
+The original Q-Box V1 application was not modified. It is not needed to run this repository.
 
-## 5. Data flow
+## 6. Data flow
 
-```
+```text
+data/reference/archived_baseline_summary.json
+        |
+src/simulation/standalone_solver.py <--- src/simulation/resource_guard.py, safe_env.py
+        |
+        v
 src/simulation/worker_case.py  (one case, safety checks, calls model_core)
         |
         v
@@ -107,40 +163,37 @@ src/validation/independent_validation.py ---> data/processed/independent_validat
 manuscript/build_manuscript.py ---> manuscript/research_paper.docx / .pdf
 ```
 
-No result table or figure was edited by hand. Every number in the manuscript tables is read from the result CSV/JSON files at build time.
+No result table or figure is edited by hand. Every number in the manuscript tables is read from the result CSV/JSON files at build time.
 
-## 6. Verification of files and integrity
+## 7. Verification of files and integrity
 
-`environment/checksums_sha256.txt` lists SHA-256 checksums for the source files, data, results, figures, literature files, documents, and manuscript files in this package. From the package root, verify with PowerShell:
-
-```powershell
-Get-FileHash -Algorithm SHA256 results\convergence.csv
-```
-
-or from Git Bash:
-
-```bash
-sha256sum results/convergence.csv
-```
-
-To verify all checksums at once from the package root:
+`environment/checksums_sha256.txt` lists SHA-256 checksums for the source files, data, results, figures, literature files, documents, and manuscript files in this package. Verify on a pristine clone from Git Bash:
 
 ```bash
 sha256sum -c environment/checksums_sha256.txt --quiet && echo CHECKSUMS_OK
 ```
 
-Checksums of regenerated PNG/DOCX/PDF files can change if library versions or metadata timestamps change; the numerical CSV/JSON results must match exactly under the pinned environment.
+PowerShell single-file example:
 
-## 7. Tests
+```powershell
+Get-FileHash -Algorithm SHA256 results\convergence.csv
+```
 
-- Original Q-Box tests: `tests/test_gaussian_solver.py` (4 tests). Run from the repository root with `.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v`.
-- New package tests: `QBOX_QUANTUM_RESEARCH/tests/test_research_package.py` (8 tests). They check the Schur complement, physicality, counterterm tail, zero coupling, bath-swap symmetry, exact 32-mode baseline reproduction, result tables/validation files, and figure existence.
+`.gitattributes` sets `* -text` so Git does not convert line endings. This keeps the checksums valid on Windows and Linux checkouts.
 
-## 8. Known numerical and methodological limits
+Checksums of regenerated PNG/DOCX/PDF files can change if library versions or metadata timestamps change. Re-running `run_experiments.py` changes timing and log files. Re-running `independent_validation.py` changes its timestamp and runtime fields. The scientific numerical arrays and result CSV tables should match under the pinned two-thread environment.
+
+## 8. Tests
+
+- Package tests: `tests/test_research_package.py` (9 tests). They check local solver presence, internal checks, symplectic floor, counterterm tail, zero coupling, bath-swap symmetry, exact 32-mode baseline reproduction, result tables and validation files, and figure existence.
+- The tests run tiny cases (`n_b = 12` and `32`) and do not run the full 36-case grid.
+
+## 9. Known numerical and methodological limits
 
 See `SCIENTIFIC_LIMITATIONS.md`. The most important reproducibility notes:
 
-- The 8 GiB RAM threshold is enforced by the new research runner; the original `config.json` remains at 4 GiB and was not edited.
+- Use at most two numerical threads for exact agreement. With default BLAS threading, last-digit differences around `1e-10` can appear in the Gauss-Laguerre validation values.
+- The 8 GiB RAM threshold, two-thread cap, 60 s timeout, and CPU-only policy are enforced by the research runner and worker.
 - The finite-bath discretization uses Gauss-Legendre nodes on `[0, nu_max]` with `nu_max = 60`. The counterterm tail beyond `nu_max` gives a fixed `4.54e-5` relative difference from the infinite-cutoff analytic value for all `n_b`; this is a model truncation common to every case.
 - The continuum Matsubara benchmark has its own truncation and tail treatment; at `n_b = 128` the finite-bath and continuum results differ by about `4.3e-11` absolute in the dominant off-diagonal covariance. This bounds the numerical method error at roughly the `1e-10` level for the tested parameters.
-- The manuscript PDF is generated directly with reportlab (not by converting the DOCX), from the same content blocks and package result files. The DOCX and PDF therefore contain the same text, tables, and figures.
+- The manuscript PDF is generated directly with reportlab (not by converting the DOCX), from the same content blocks and package result files. The DOCX and PDF therefore contain the same text, tables, and figures. The DOCX layout has not been visually inspected.

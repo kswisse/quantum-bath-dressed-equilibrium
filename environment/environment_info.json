@@ -26,5 +26,5 @@
     "one_simulation_process_at_a_time": true,
     "gpu_used": false
   },
-  "note": "The 8 GiB RAM threshold and 2-thread/60 s limits were enforced by the new research runner; the original Q-Box config.json remains unchanged at 4 GiB."
+  "note": "The 8 GiB RAM threshold, 2-thread cap, 60 s timeout and CPU-only policy are enforced by the standalone research runner."
 }

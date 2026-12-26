@@ -1,4 +1,4 @@
-"""Extended evaluation of the Q-Box finite-bath Gaussian equilibrium model.
+"""Extended evaluation of the finite-bath Gaussian equilibrium model.
 
 The model is a three-site harmonic network (coordinate coordinates x_i,
 unit masses) coupled through position coordinates to three independent
@@ -6,8 +6,8 @@ finite-discretized Ohmic baths in the Caldeira-Leggett (counterterm-corrected)
 convention.  All results are equilibrium Gaussian covariances with hbar = 1,
 k_B = 1, masses = 1.
 
-This module calls the original Q-Box solver for the core covariance so that
-baseline reproduction is bit-for-bit consistent, and adds audit diagnostics
+This module uses the standalone solver in standalone_solver.py for the core
+covariance so that the repository is self-contained, and adds audit diagnostics
 (Schur-complement stiffness, quadrature diagnostics, residuals, memory).
 """
 from __future__ import annotations
@@ -15,18 +15,11 @@ from __future__ import annotations
 import sys
 import time
 import platform
-from pathlib import Path
 from datetime import datetime, timezone
 
 import numpy as np
 
-THIS_FILE = Path(__file__).resolve()
-PROJECT_ROOT = THIS_FILE.parents[3]
-PACKAGE_ROOT = THIS_FILE.parents[2]
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
-
-from qbox.solvers.gaussian_finite_bath import (  # noqa: E402
+from standalone_solver import (
     adjacency_laplacian,
     ohmic_exp_quadrature,
     system_stiffness,

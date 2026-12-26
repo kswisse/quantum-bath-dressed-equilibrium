@@ -19,9 +19,6 @@ MIN_FREE_RAM_GIB = 8.0
 GIB = 1024 ** 3
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[2]
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
 
 
 def main() -> int:
@@ -33,13 +30,13 @@ def main() -> int:
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
 
     # Priority is set before numerical libraries are imported.
-    from qbox.core.resource_guard import set_below_normal_priority, detect_resources
+    from resource_guard import set_below_normal_priority, detect_resources
     priority_ok = set_below_normal_priority()
     if not priority_ok:
         print("REFUSED: could not lower process priority to below-normal.", file=sys.stderr)
         return 4
 
-    resources = detect_resources(PROJECT_ROOT)
+    resources = detect_resources(PACKAGE_ROOT)
     if resources.available_ram_bytes is None:
         print("REFUSED: available physical RAM could not be measured.", file=sys.stderr)
         return 5
@@ -48,9 +45,10 @@ def main() -> int:
         print(f"REFUSED: only {available_gib:.2f} GiB RAM available (< {MIN_FREE_RAM_GIB} GiB).", file=sys.stderr)
         return 5
 
-    import numpy as np  # noqa: F401
-    from qbox.core.safe_env import apply_safe_environment
+    # Apply CPU-only and two-thread limits before NumPy/SciPy are imported.
+    from safe_env import apply_safe_environment
     apply_safe_environment()
+    import numpy as np  # noqa: F401
 
     from model_core import compute_case, environment_metadata
 
