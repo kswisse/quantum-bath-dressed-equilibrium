@@ -1,0 +1,39 @@
+Q-Box research experiment run: 36 unique cases (10 duplicate aliases skipped).
+Safety: CPU-only, 2 threads, below-normal priority, 60 s timeout, >= 8.0 GiB free RAM, one job at a time.
+[01/36] conv_chain_n16                   group=convergence              status=ok wall=0.68s RAM=19.0GiB
+[02/36] conv_triangle_n16                group=convergence              status=ok wall=0.65s RAM=19.0GiB
+[03/36] conv_chain_n32                   group=convergence              status=ok wall=0.66s RAM=19.0GiB
+[04/36] conv_triangle_n32                group=convergence              status=ok wall=0.66s RAM=19.0GiB
+[05/36] conv_chain_n64                   group=convergence              status=ok wall=0.65s RAM=19.0GiB
+[06/36] conv_triangle_n64                group=convergence              status=ok wall=0.62s RAM=19.0GiB
+[07/36] conv_chain_n96                   group=convergence              status=ok wall=0.68s RAM=19.0GiB
+[08/36] conv_triangle_n96                group=convergence              status=ok wall=0.68s RAM=19.0GiB
+[09/36] conv_chain_n128                  group=convergence              status=ok wall=0.67s RAM=19.0GiB
+[10/36] conv_triangle_n128               group=convergence              status=ok wall=0.68s RAM=19.0GiB
+[11/36] topoB_trace_chain                group=topology_B_trace         status=ok wall=0.69s RAM=19.0GiB
+[12/36] topoB_fro_chain                  group=topology_B_frobenius     status=ok wall=0.68s RAM=19.0GiB
+[13/36] temp_chain_b0.5                  group=temperature              status=ok wall=0.63s RAM=19.0GiB
+[14/36] temp_triangle_b0.5               group=temperature              status=ok wall=0.70s RAM=19.0GiB
+[15/36] temp_chain_b1                    group=temperature              status=ok wall=0.66s RAM=19.0GiB
+[16/36] temp_triangle_b1                 group=temperature              status=ok wall=0.66s RAM=19.0GiB
+[17/36] temp_chain_b4                    group=temperature              status=ok wall=0.66s RAM=19.0GiB
+[18/36] temp_triangle_b4                 group=temperature              status=ok wall=0.66s RAM=19.0GiB
+[19/36] temp_chain_b8                    group=temperature              status=ok wall=0.68s RAM=19.0GiB
+[20/36] temp_triangle_b8                 group=temperature              status=ok wall=0.65s RAM=19.0GiB
+[21/36] asym_symmetric_chain             group=asymmetry                status=ok wall=0.62s RAM=19.0GiB
+[22/36] asym_symmetric_triangle          group=asymmetry                status=ok wall=0.67s RAM=19.0GiB
+[23/36] asym_strong_chain                group=asymmetry                status=ok wall=0.67s RAM=19.0GiB
+[24/36] asym_strong_triangle             group=asymmetry                status=ok wall=0.68s RAM=19.0GiB
+[25/36] coup_chain_s0                    group=coupling_strength        status=ok wall=0.64s RAM=19.0GiB
+[26/36] coup_triangle_s0                 group=coupling_strength        status=ok wall=0.65s RAM=19.0GiB
+[27/36] coup_chain_s0.25                 group=coupling_strength        status=ok wall=0.68s RAM=19.0GiB
+[28/36] coup_triangle_s0.25              group=coupling_strength        status=ok wall=0.65s RAM=19.0GiB
+[29/36] coup_chain_s0.5                  group=coupling_strength        status=ok wall=0.68s RAM=19.0GiB
+[30/36] coup_triangle_s0.5               group=coupling_strength        status=ok wall=0.70s RAM=19.0GiB
+[31/36] coup_chain_s2                    group=coupling_strength        status=ok wall=0.68s RAM=19.0GiB
+[32/36] coup_triangle_s2                 group=coupling_strength        status=ok wall=0.68s RAM=19.0GiB
+[33/36] coup_robust_chain_n64_s0.5       group=coupling_robustness_n64  status=ok wall=0.64s RAM=19.0GiB
+[34/36] coup_robust_triangle_n64_s0.5    group=coupling_robustness_n64  status=ok wall=0.63s RAM=19.0GiB
+[35/36] coup_robust_chain_n64_s2         group=coupling_robustness_n64  status=ok wall=0.62s RAM=19.0GiB
+[36/36] coup_robust_triangle_n64_s2      group=coupling_robustness_n64  status=ok wall=0.63s RAM=19.0GiB
+All 36 cases completed successfully.

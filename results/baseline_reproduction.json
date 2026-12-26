@@ -1,0 +1,120 @@
+{
+  "tolerance_definition": {
+    "absolute": 1e-12,
+    "relative": 1e-09,
+    "criterion": "max(abs(new-old)) <= abs_tol + rel_tol*abs(old)"
+  },
+  "comparison_table": [
+    {
+      "topology": "chain",
+      "observable": "min_full_stiffness_eigenvalue",
+      "original": 0.006674242687131473,
+      "reproduced": 0.006674242687131473,
+      "abs_diff": 0.0,
+      "tolerance": 7.674242687131473e-12,
+      "passed": true
+    },
+    {
+      "topology": "chain",
+      "observable": "min_system_symplectic_eigenvalue",
+      "original": 0.6037072442777573,
+      "reproduced": 0.6037072442777573,
+      "abs_diff": 0.0,
+      "tolerance": 6.047072442777574e-10,
+      "passed": true
+    },
+    {
+      "topology": "chain",
+      "observable": "max_abs_bath_induced_offdiagonal_deltaC",
+      "original": 0.00011529762212521971,
+      "reproduced": 0.00011529762212521971,
+      "abs_diff": 0.0,
+      "tolerance": 1.1152976221252198e-12,
+      "passed": true
+    },
+    {
+      "topology": "chain",
+      "observable": "deltaC_12",
+      "original": 4.812600358181096e-05,
+      "reproduced": 4.812600358181096e-05,
+      "abs_diff": 0.0,
+      "tolerance": 1.048126003581811e-12,
+      "passed": true
+    },
+    {
+      "topology": "chain",
+      "observable": "deltaC_13",
+      "original": 1.4969264249221556e-06,
+      "reproduced": 1.4969264249221556e-06,
+      "abs_diff": 0.0,
+      "tolerance": 1.0014969264249222e-12,
+      "passed": true
+    },
+    {
+      "topology": "chain",
+      "observable": "deltaC_23",
+      "original": 0.00011529762212521971,
+      "reproduced": 0.00011529762212521971,
+      "abs_diff": 0.0,
+      "tolerance": 1.1152976221252198e-12,
+      "passed": true
+    },
+    {
+      "topology": "triangle",
+      "observable": "min_full_stiffness_eigenvalue",
+      "original": 0.006680293862588475,
+      "reproduced": 0.006680293862588475,
+      "abs_diff": 0.0,
+      "tolerance": 7.680293862588475e-12,
+      "passed": true
+    },
+    {
+      "topology": "triangle",
+      "observable": "min_system_symplectic_eigenvalue",
+      "original": 0.6015612964946022,
+      "reproduced": 0.6015612964946022,
+      "abs_diff": 0.0,
+      "tolerance": 6.025612964946023e-10,
+      "passed": true
+    },
+    {
+      "topology": "triangle",
+      "observable": "max_abs_bath_induced_offdiagonal_deltaC",
+      "original": 0.0001145224499289367,
+      "reproduced": 0.0001145224499289367,
+      "abs_diff": 0.0,
+      "tolerance": 1.1145224499289368e-12,
+      "passed": true
+    },
+    {
+      "topology": "triangle",
+      "observable": "deltaC_12",
+      "original": 4.890928156512514e-05,
+      "reproduced": 4.890928156512514e-05,
+      "abs_diff": 0.0,
+      "tolerance": 1.0489092815651251e-12,
+      "passed": true
+    },
+    {
+      "topology": "triangle",
+      "observable": "deltaC_13",
+      "original": 8.640252060024972e-05,
+      "reproduced": 8.640252060024972e-05,
+      "abs_diff": 0.0,
+      "tolerance": 1.0864025206002497e-12,
+      "passed": true
+    },
+    {
+      "topology": "triangle",
+      "observable": "deltaC_23",
+      "original": 0.0001145224499289367,
+      "reproduced": 0.0001145224499289367,
+      "abs_diff": 0.0,
+      "tolerance": 1.1145224499289368e-12,
+      "passed": true
+    }
+  ],
+  "all_passed": true,
+  "max_abs_diff": 0.0,
+  "original_source": "runs\\run20261226003449633600\\summary.json"
+}

@@ -1,0 +1,30 @@
+{
+  "created_utc": "2026-12-26T00:09:43.662824+00:00",
+  "operating_system": "Windows-11-10.0.26300-SP0",
+  "system": "Windows",
+  "release": "11",
+  "version": "10.0.26300",
+  "machine": "AMD64",
+  "processor": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+  "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+  "python_executable_used": ".venv\\Scripts\\python.exe",
+  "packages": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "matplotlib": "3.11.2",
+    "python-docx": "1.2.0",
+    "reportlab": "5.2.0",
+    "pillow": "13.0.0"
+  },
+  "hardware_safety_limits_used_for_experiments": {
+    "cpu_only": true,
+    "max_cpu_threads": 2,
+    "timeout_seconds_per_simulation": 60,
+    "minimum_free_ram_gib_before_simulation": 8.0,
+    "max_bath_modes_per_reservoir": 128,
+    "process_priority": "below_normal",
+    "one_simulation_process_at_a_time": true,
+    "gpu_used": false
+  },
+  "note": "The 8 GiB RAM threshold and 2-thread/60 s limits were enforced by the new research runner; the original Q-Box config.json remains unchanged at 4 GiB."
+}

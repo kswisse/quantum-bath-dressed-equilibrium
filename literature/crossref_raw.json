@@ -1,0 +1,244 @@
+{
+  "doi_records": {
+    "10.1016/0003-4916(63)90068-X": {
+      "error": "<HTTPError 429: 'Too Many Requests'>"
+    },
+    "10.1016/0003-4916(83)90202-6": {
+      "doi": "10.1016/0003-4916(83)90202-6",
+      "title": "Quantum tunnelling in a dissipative system",
+      "authors": [
+        "A.O Caldeira",
+        "A.J Leggett"
+      ],
+      "journal": "Annals of Physics",
+      "volume": "149",
+      "issue": "2",
+      "page": "374-456",
+      "article_number": null,
+      "year": 1983,
+      "type": "journal-article",
+      "publisher": "Elsevier BV"
+    },
+    "10.1016/0378-4371(83)90013-4": {
+      "error": "<HTTPError 429: 'Too Many Requests'>"
+    },
+    "10.1016/0370-1573(88)90023-3": {
+      "error": "<HTTPError 429: 'Too Many Requests'>"
+    },
+    "10.1103/PhysRevD.45.2843": {
+      "doi": "10.1103/physrevd.45.2843",
+      "title": "Quantum Brownian motion in a general environment: Exact master equation with nonlocal dissipation and colored noise",
+      "authors": [
+        "B. L. Hu",
+        "Juan Pablo Paz",
+        "Yuhong Zhang"
+      ],
+      "journal": "Physical Review D",
+      "volume": "45",
+      "issue": "8",
+      "page": "2843-2861",
+      "article_number": null,
+      "year": 1992,
+      "type": "journal-article",
+      "publisher": "American Physical Society (APS)"
+    },
+    "10.1103/PhysRevA.37.4419": {
+      "error": "<HTTPError 429: 'Too Many Requests'>"
+    },
+    "10.1103/PhysRevE.84.031110": {
+      "doi": "10.1103/physreve.84.031110",
+      "title": "Hamiltonian of mean force for damped quantum systems",
+      "authors": [
+        "Stefanie Hilt",
+        "Benedikt Thomas",
+        "Eric Lutz"
+      ],
+      "journal": "Physical Review E",
+      "volume": "84",
+      "issue": "3",
+      "page": null,
+      "article_number": "031110",
+      "year": 2011,
+      "type": "journal-article",
+      "publisher": "American Physical Society (APS)"
+    },
+    "10.1103/PhysRevLett.102.210401": {
+      "error": "<HTTPError 429: 'Too Many Requests'>"
+    },
+    "10.1103/PhysRevLett.124.160601": {
+      "error": "<HTTPError 429: 'Too Many Requests'>"
+    },
+    "10.1103/PhysRevE.110.014111": {
+      "error": "<HTTPError 429: 'Too Many Requests'>"
+    },
+    "10.1103/PhysRevE.111.024139": {
+      "error": "<HTTPError 429: 'Too Many Requests'>"
+    },
+    "10.1103/PhysRevE.111.024116": {
+      "doi": "10.1103/physreve.111.024116",
+      "title": "Structure of quantum mean force Gibbs states for coupled harmonic systems",
+      "authors": [
+        "Joonhyun Yeo",
+        "Haena Shim"
+      ],
+      "journal": "Physical Review E",
+      "volume": "111",
+      "issue": "2",
+      "page": null,
+      "article_number": "024116",
+      "year": 2025,
+      "type": "journal-article",
+      "publisher": "American Physical Society (APS)"
+    },
+    "10.1103/RevModPhys.84.621": {
+      "error": "<HTTPError 429: 'Too Many Requests'>"
+    },
+    "10.1103/PhysRevA.49.1567": {
+      "doi": "10.1103/physreva.49.1567",
+      "title": "Quantum-noise matrix for multimode systems: U(<i>n</i>) invariance, squeezing, and normal forms",
+      "authors": [
+        "R. Simon",
+        "N. Mukunda",
+        "Biswadeb Dutta"
+      ],
+      "journal": "Physical Review A",
+      "volume": "49",
+      "issue": "3",
+      "page": "1567-1583",
+      "article_number": null,
+      "year": 1994,
+      "type": "journal-article",
+      "publisher": "American Physical Society (APS)"
+    },
+    "10.1142/S1230161214400010": {
+      "error": "<HTTPError 429: 'Too Many Requests'>"
+    },
+    "10.1063/1.3490188": {
+      "doi": "10.1063/1.3490188",
+      "title": "Exact mapping between system-reservoir quantum models and semi-infinite discrete chains using orthogonal polynomials",
+      "authors": [
+        "Alex W. Chin",
+        "\u00c1ngel Rivas",
+        "Susana F. Huelga",
+        "Martin B. Plenio"
+      ],
+      "journal": "Journal of Mathematical Physics",
+      "volume": "51",
+      "issue": "9",
+      "page": null,
+      "article_number": "092109",
+      "year": 2010,
+      "type": "journal-article",
+      "publisher": "AIP Publishing"
+    },
+    "10.1103/PhysRevLett.105.050404": {
+      "doi": "10.1103/physrevlett.105.050404",
+      "title": "Efficient Simulation of Strong System-Environment Interactions",
+      "authors": [
+        "Javier Prior",
+        "Alex W. Chin",
+        "Susana F. Huelga",
+        "Martin B. Plenio"
+      ],
+      "journal": "Physical Review Letters",
+      "volume": "105",
+      "issue": "5",
+      "page": null,
+      "article_number": "050404",
+      "year": 2010,
+      "type": "journal-article",
+      "publisher": "American Physical Society (APS)"
+    },
+    "10.1103/PhysRevLett.120.030402": {
+      "error": "<HTTPError 429: 'Too Many Requests'>"
+    },
+    "10.1002/andp.202100089": {
+      "error": "<HTTPError 429: 'Too Many Requests'>"
+    },
+    "10.3390/e24121814": {
+      "error": "<HTTPError 429: 'Too Many Requests'>"
+    },
+    "10.1103/PhysRevLett.89.207901": {
+      "error": "<HTTPError 429: 'Too Many Requests'>"
+    },
+    "10.1103/PhysRevA.88.042303": {
+      "error": "<HTTPError 429: 'Too Many Requests'>"
+    },
+    "10.1103/PhysRevE.91.062123": {
+      "error": "<HTTPError 429: 'Too Many Requests'>"
+    },
+    "10.1063/5.0207028": {
+      "doi": "10.1063/5.0207028",
+      "title": "Bath-induced interactions and transient dynamics in open quantum systems at strong coupling: Effective Hamiltonian approach",
+      "authors": [
+        "Marlon Brenes",
+        "Brett Min",
+        "Nicholas Anto-Sztrikacs",
+        "Nir Bar-Gill",
+        "Dvira Segal"
+      ],
+      "journal": "The Journal of Chemical Physics",
+      "volume": "160",
+      "issue": "24",
+      "page": null,
+      "article_number": "244106",
+      "year": 2024,
+      "type": "journal-article",
+      "publisher": "AIP Publishing"
+    },
+    "10.1103/PhysRevA.87.032114": {
+      "error": "<HTTPError 429: 'Too Many Requests'>"
+    },
+    "10.1103/PhysRevA.76.032101": {
+      "error": "<HTTPError 429: 'Too Many Requests'>"
+    },
+    "10.1063/1.1705319": {
+      "error": "<HTTPError 429: 'Too Many Requests'>"
+    },
+    "10.1080/00018730802538522": {
+      "doi": "10.1080/00018730802538522",
+      "title": "Heat transport in low-dimensional systems",
+      "authors": [
+        "Abhishek Dhar"
+      ],
+      "journal": "Advances in Physics",
+      "volume": "57",
+      "issue": "5",
+      "page": "457-537",
+      "article_number": null,
+      "year": 2008,
+      "type": "journal-article",
+      "publisher": "Informa UK Limited"
+    },
+    "10.1088/1367-2630/10/11/113019": {
+      "doi": "10.1088/1367-2630/10/11/113019",
+      "title": "Dephasing-assisted transport: quantum networks and biomolecules",
+      "authors": [
+        "M B Plenio",
+        "S F Huelga"
+      ],
+      "journal": "New Journal of Physics",
+      "volume": "10",
+      "issue": "11",
+      "page": "113019",
+      "article_number": null,
+      "year": 2008,
+      "type": "journal-article",
+      "publisher": "IOP Publishing"
+    }
+  },
+  "title_queries": {
+    "Hamiltonian of mean force in the weak-coupling and high-temperature approximations and refined quantum master equations": {
+      "error": "<HTTPError 429: 'Too Many Requests'>"
+    },
+    "Quantum correlations and energy currents across finite harmonic chains": {
+      "error": "<HTTPError 429: 'Too Many Requests'>"
+    },
+    "Gaussian tripartite entanglement out of equilibrium": {
+      "error": "<HTTPError 429: 'Too Many Requests'>"
+    },
+    "Asymptotic Discord and Entanglement of Non-Resonant Harmonic Oscillators in an Equilibrium Environment": {
+      "error": "<HTTPError 429: 'Too Many Requests'>"
+    }
+  }
+}

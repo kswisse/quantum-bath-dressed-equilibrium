@@ -1,0 +1,1035 @@
+{
+  "started_utc": "2026-12-25T18:07:54.178914+00:00",
+  "finished_utc": "2026-12-25T18:08:18.055021+00:00",
+  "n_unique_cases": 36,
+  "aliases": {
+    "topoB_trace_triangle": "conv_triangle_n96",
+    "topoB_fro_triangle": "conv_triangle_n96",
+    "temp_chain_b2": "conv_chain_n96",
+    "temp_triangle_b2": "conv_triangle_n96",
+    "asym_moderate_chain": "conv_chain_n96",
+    "asym_moderate_triangle": "conv_triangle_n96",
+    "coup_chain_s1": "conv_chain_n96",
+    "coup_triangle_s1": "conv_triangle_n96",
+    "coup_robust_chain_n64_s1": "conv_chain_n64",
+    "coup_robust_triangle_n64_s1": "conv_triangle_n64"
+  },
+  "safety": {
+    "max_cpu_threads": 2,
+    "timeout_seconds": 60,
+    "min_free_ram_gib": 8.0,
+    "cpu_only": true,
+    "gpu_used": false,
+    "one_process_at_a_time": true
+  },
+  "cases": [
+    {
+      "name": "conv_chain_n16",
+      "group": "convergence",
+      "spec": {
+        "topology": "chain",
+        "bath_modes": 16,
+        "beta": 2.0,
+        "eta": [
+          0.01,
+          0.04,
+          0.08
+        ],
+        "omega0": 1.0,
+        "spring": 0.15,
+        "cutoff": 6.0,
+        "nu_max": 60.0,
+        "onsite_detuning": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "output": "data\\raw\\cases\\conv_chain_n16.json",
+      "status": "ok",
+      "returncode": 0,
+      "wall_seconds": 0.6782607999630272,
+      "available_ram_gib_before": 19.003948211669922
+    },
+    {
+      "name": "conv_triangle_n16",
+      "group": "convergence",
+      "spec": {
+        "topology": "triangle",
+        "bath_modes": 16,
+        "beta": 2.0,
+        "eta": [
+          0.01,
+          0.04,
+          0.08
+        ],
+        "omega0": 1.0,
+        "spring": 0.15,
+        "cutoff": 6.0,
+        "nu_max": 60.0,
+        "onsite_detuning": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "output": "data\\raw\\cases\\conv_triangle_n16.json",
+      "status": "ok",
+      "returncode": 0,
+      "wall_seconds": 0.6476282000076026,
+      "available_ram_gib_before": 18.993114471435547
+    },
+    {
+      "name": "conv_chain_n32",
+      "group": "convergence",
+      "spec": {
+        "topology": "chain",
+        "bath_modes": 32,
+        "beta": 2.0,
+        "eta": [
+          0.01,
+          0.04,
+          0.08
+        ],
+        "omega0": 1.0,
+        "spring": 0.15,
+        "cutoff": 6.0,
+        "nu_max": 60.0,
+        "onsite_detuning": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "output": "data\\raw\\cases\\conv_chain_n32.json",
+      "status": "ok",
+      "returncode": 0,
+      "wall_seconds": 0.6641971999779344,
+      "available_ram_gib_before": 18.995361328125
+    },
+    {
+      "name": "conv_triangle_n32",
+      "group": "convergence",
+      "spec": {
+        "topology": "triangle",
+        "bath_modes": 32,
+        "beta": 2.0,
+        "eta": [
+          0.01,
+          0.04,
+          0.08
+        ],
+        "omega0": 1.0,
+        "spring": 0.15,
+        "cutoff": 6.0,
+        "nu_max": 60.0,
+        "onsite_detuning": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "output": "data\\raw\\cases\\conv_triangle_n32.json",
+      "status": "ok",
+      "returncode": 0,
+      "wall_seconds": 0.660433400014881,
+      "available_ram_gib_before": 18.989791870117188
+    },
+    {
+      "name": "conv_chain_n64",
+      "group": "convergence",
+      "spec": {
+        "topology": "chain",
+        "bath_modes": 64,
+        "beta": 2.0,
+        "eta": [
+          0.01,
+          0.04,
+          0.08
+        ],
+        "omega0": 1.0,
+        "spring": 0.15,
+        "cutoff": 6.0,
+        "nu_max": 60.0,
+        "onsite_detuning": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "output": "data\\raw\\cases\\conv_chain_n64.json",
+      "status": "ok",
+      "returncode": 0,
+      "wall_seconds": 0.6539010999840684,
+      "available_ram_gib_before": 19.006832122802734
+    },
+    {
+      "name": "conv_triangle_n64",
+      "group": "convergence",
+      "spec": {
+        "topology": "triangle",
+        "bath_modes": 64,
+        "beta": 2.0,
+        "eta": [
+          0.01,
+          0.04,
+          0.08
+        ],
+        "omega0": 1.0,
+        "spring": 0.15,
+        "cutoff": 6.0,
+        "nu_max": 60.0,
+        "onsite_detuning": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "output": "data\\raw\\cases\\conv_triangle_n64.json",
+      "status": "ok",
+      "returncode": 0,
+      "wall_seconds": 0.6212051000329666,
+      "available_ram_gib_before": 19.000686645507812
+    },
+    {
+      "name": "conv_chain_n96",
+      "group": "convergence",
+      "spec": {
+        "topology": "chain",
+        "bath_modes": 96,
+        "beta": 2.0,
+        "eta": [
+          0.01,
+          0.04,
+          0.08
+        ],
+        "omega0": 1.0,
+        "spring": 0.15,
+        "cutoff": 6.0,
+        "nu_max": 60.0,
+        "onsite_detuning": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "output": "data\\raw\\cases\\conv_chain_n96.json",
+      "status": "ok",
+      "returncode": 0,
+      "wall_seconds": 0.682015800033696,
+      "available_ram_gib_before": 19.00020980834961
+    },
+    {
+      "name": "conv_triangle_n96",
+      "group": "convergence",
+      "spec": {
+        "topology": "triangle",
+        "bath_modes": 96,
+        "beta": 2.0,
+        "eta": [
+          0.01,
+          0.04,
+          0.08
+        ],
+        "omega0": 1.0,
+        "spring": 0.15,
+        "cutoff": 6.0,
+        "nu_max": 60.0,
+        "onsite_detuning": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "output": "data\\raw\\cases\\conv_triangle_n96.json",
+      "status": "ok",
+      "returncode": 0,
+      "wall_seconds": 0.6756619000225328,
+      "available_ram_gib_before": 18.990234375
+    },
+    {
+      "name": "conv_chain_n128",
+      "group": "convergence",
+      "spec": {
+        "topology": "chain",
+        "bath_modes": 128,
+        "beta": 2.0,
+        "eta": [
+          0.01,
+          0.04,
+          0.08
+        ],
+        "omega0": 1.0,
+        "spring": 0.15,
+        "cutoff": 6.0,
+        "nu_max": 60.0,
+        "onsite_detuning": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "output": "data\\raw\\cases\\conv_chain_n128.json",
+      "status": "ok",
+      "returncode": 0,
+      "wall_seconds": 0.6709919999702834,
+      "available_ram_gib_before": 19.00103759765625
+    },
+    {
+      "name": "conv_triangle_n128",
+      "group": "convergence",
+      "spec": {
+        "topology": "triangle",
+        "bath_modes": 128,
+        "beta": 2.0,
+        "eta": [
+          0.01,
+          0.04,
+          0.08
+        ],
+        "omega0": 1.0,
+        "spring": 0.15,
+        "cutoff": 6.0,
+        "nu_max": 60.0,
+        "onsite_detuning": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "output": "data\\raw\\cases\\conv_triangle_n128.json",
+      "status": "ok",
+      "returncode": 0,
+      "wall_seconds": 0.6833907999680378,
+      "available_ram_gib_before": 18.998619079589844
+    },
+    {
+      "name": "topoB_trace_chain",
+      "group": "topology_B_trace",
+      "spec": {
+        "topology": "chain",
+        "bath_modes": 96,
+        "beta": 2.0,
+        "eta": [
+          0.01,
+          0.04,
+          0.08
+        ],
+        "omega0": 1.0,
+        "spring": 0.225,
+        "cutoff": 6.0,
+        "nu_max": 60.0,
+        "onsite_detuning": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "output": "data\\raw\\cases\\topoB_trace_chain.json",
+      "status": "ok",
+      "returncode": 0,
+      "wall_seconds": 0.686096900026314,
+      "available_ram_gib_before": 19.00878143310547
+    },
+    {
+      "name": "topoB_fro_chain",
+      "group": "topology_B_frobenius",
+      "spec": {
+        "topology": "chain",
+        "bath_modes": 96,
+        "beta": 2.0,
+        "eta": [
+          0.01,
+          0.04,
+          0.08
+        ],
+        "omega0": 1.0,
+        "spring": 0.20124611797498107,
+        "cutoff": 6.0,
+        "nu_max": 60.0,
+        "onsite_detuning": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "output": "data\\raw\\cases\\topoB_fro_chain.json",
+      "status": "ok",
+      "returncode": 0,
+      "wall_seconds": 0.6822612999822013,
+      "available_ram_gib_before": 19.002872467041016
+    },
+    {
+      "name": "temp_chain_b0.5",
+      "group": "temperature",
+      "spec": {
+        "topology": "chain",
+        "bath_modes": 96,
+        "beta": 0.5,
+        "eta": [
+          0.01,
+          0.04,
+          0.08
+        ],
+        "omega0": 1.0,
+        "spring": 0.15,
+        "cutoff": 6.0,
+        "nu_max": 60.0,
+        "onsite_detuning": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "output": "data\\raw\\cases\\temp_chain_b0.5.json",
+      "status": "ok",
+      "returncode": 0,
+      "wall_seconds": 0.628874399990309,
+      "available_ram_gib_before": 19.01177978515625
+    },
+    {
+      "name": "temp_triangle_b0.5",
+      "group": "temperature",
+      "spec": {
+        "topology": "triangle",
+        "bath_modes": 96,
+        "beta": 0.5,
+        "eta": [
+          0.01,
+          0.04,
+          0.08
+        ],
+        "omega0": 1.0,
+        "spring": 0.15,
+        "cutoff": 6.0,
+        "nu_max": 60.0,
+        "onsite_detuning": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "output": "data\\raw\\cases\\temp_triangle_b0.5.json",
+      "status": "ok",
+      "returncode": 0,
+      "wall_seconds": 0.704937800008338,
+      "available_ram_gib_before": 18.999378204345703
+    },
+    {
+      "name": "temp_chain_b1",
+      "group": "temperature",
+      "spec": {
+        "topology": "chain",
+        "bath_modes": 96,
+        "beta": 1.0,
+        "eta": [
+          0.01,
+          0.04,
+          0.08
+        ],
+        "omega0": 1.0,
+        "spring": 0.15,
+        "cutoff": 6.0,
+        "nu_max": 60.0,
+        "onsite_detuning": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "output": "data\\raw\\cases\\temp_chain_b1.json",
+      "status": "ok",
+      "returncode": 0,
+      "wall_seconds": 0.6610710000386462,
+      "available_ram_gib_before": 19.010238647460938
+    },
+    {
+      "name": "temp_triangle_b1",
+      "group": "temperature",
+      "spec": {
+        "topology": "triangle",
+        "bath_modes": 96,
+        "beta": 1.0,
+        "eta": [
+          0.01,
+          0.04,
+          0.08
+        ],
+        "omega0": 1.0,
+        "spring": 0.15,
+        "cutoff": 6.0,
+        "nu_max": 60.0,
+        "onsite_detuning": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "output": "data\\raw\\cases\\temp_triangle_b1.json",
+      "status": "ok",
+      "returncode": 0,
+      "wall_seconds": 0.6642555000144057,
+      "available_ram_gib_before": 19.00967025756836
+    },
+    {
+      "name": "temp_chain_b4",
+      "group": "temperature",
+      "spec": {
+        "topology": "chain",
+        "bath_modes": 96,
+        "beta": 4.0,
+        "eta": [
+          0.01,
+          0.04,
+          0.08
+        ],
+        "omega0": 1.0,
+        "spring": 0.15,
+        "cutoff": 6.0,
+        "nu_max": 60.0,
+        "onsite_detuning": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "output": "data\\raw\\cases\\temp_chain_b4.json",
+      "status": "ok",
+      "returncode": 0,
+      "wall_seconds": 0.6624427000060678,
+      "available_ram_gib_before": 19.017295837402344
+    },
+    {
+      "name": "temp_triangle_b4",
+      "group": "temperature",
+      "spec": {
+        "topology": "triangle",
+        "bath_modes": 96,
+        "beta": 4.0,
+        "eta": [
+          0.01,
+          0.04,
+          0.08
+        ],
+        "omega0": 1.0,
+        "spring": 0.15,
+        "cutoff": 6.0,
+        "nu_max": 60.0,
+        "onsite_detuning": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "output": "data\\raw\\cases\\temp_triangle_b4.json",
+      "status": "ok",
+      "returncode": 0,
+      "wall_seconds": 0.6638167999917641,
+      "available_ram_gib_before": 19.014301300048828
+    },
+    {
+      "name": "temp_chain_b8",
+      "group": "temperature",
+      "spec": {
+        "topology": "chain",
+        "bath_modes": 96,
+        "beta": 8.0,
+        "eta": [
+          0.01,
+          0.04,
+          0.08
+        ],
+        "omega0": 1.0,
+        "spring": 0.15,
+        "cutoff": 6.0,
+        "nu_max": 60.0,
+        "onsite_detuning": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "output": "data\\raw\\cases\\temp_chain_b8.json",
+      "status": "ok",
+      "returncode": 0,
+      "wall_seconds": 0.679324499971699,
+      "available_ram_gib_before": 19.015125274658203
+    },
+    {
+      "name": "temp_triangle_b8",
+      "group": "temperature",
+      "spec": {
+        "topology": "triangle",
+        "bath_modes": 96,
+        "beta": 8.0,
+        "eta": [
+          0.01,
+          0.04,
+          0.08
+        ],
+        "omega0": 1.0,
+        "spring": 0.15,
+        "cutoff": 6.0,
+        "nu_max": 60.0,
+        "onsite_detuning": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "output": "data\\raw\\cases\\temp_triangle_b8.json",
+      "status": "ok",
+      "returncode": 0,
+      "wall_seconds": 0.64897680003196,
+      "available_ram_gib_before": 19.015953063964844
+    },
+    {
+      "name": "asym_symmetric_chain",
+      "group": "asymmetry",
+      "spec": {
+        "topology": "chain",
+        "bath_modes": 96,
+        "beta": 2.0,
+        "eta": [
+          0.043333333333333335,
+          0.043333333333333335,
+          0.043333333333333335
+        ],
+        "omega0": 1.0,
+        "spring": 0.15,
+        "cutoff": 6.0,
+        "nu_max": 60.0,
+        "onsite_detuning": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "output": "data\\raw\\cases\\asym_symmetric_chain.json",
+      "status": "ok",
+      "returncode": 0,
+      "wall_seconds": 0.6237030000193045,
+      "available_ram_gib_before": 19.013267517089844
+    },
+    {
+      "name": "asym_symmetric_triangle",
+      "group": "asymmetry",
+      "spec": {
+        "topology": "triangle",
+        "bath_modes": 96,
+        "beta": 2.0,
+        "eta": [
+          0.043333333333333335,
+          0.043333333333333335,
+          0.043333333333333335
+        ],
+        "omega0": 1.0,
+        "spring": 0.15,
+        "cutoff": 6.0,
+        "nu_max": 60.0,
+        "onsite_detuning": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "output": "data\\raw\\cases\\asym_symmetric_triangle.json",
+      "status": "ok",
+      "returncode": 0,
+      "wall_seconds": 0.6739795999601483,
+      "available_ram_gib_before": 19.014102935791016
+    },
+    {
+      "name": "asym_strong_chain",
+      "group": "asymmetry",
+      "spec": {
+        "topology": "chain",
+        "bath_modes": 96,
+        "beta": 2.0,
+        "eta": [
+          0.005,
+          0.035,
+          0.09
+        ],
+        "omega0": 1.0,
+        "spring": 0.15,
+        "cutoff": 6.0,
+        "nu_max": 60.0,
+        "onsite_detuning": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "output": "data\\raw\\cases\\asym_strong_chain.json",
+      "status": "ok",
+      "returncode": 0,
+      "wall_seconds": 0.6735433000139892,
+      "available_ram_gib_before": 19.011016845703125
+    },
+    {
+      "name": "asym_strong_triangle",
+      "group": "asymmetry",
+      "spec": {
+        "topology": "triangle",
+        "bath_modes": 96,
+        "beta": 2.0,
+        "eta": [
+          0.005,
+          0.035,
+          0.09
+        ],
+        "omega0": 1.0,
+        "spring": 0.15,
+        "cutoff": 6.0,
+        "nu_max": 60.0,
+        "onsite_detuning": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "output": "data\\raw\\cases\\asym_strong_triangle.json",
+      "status": "ok",
+      "returncode": 0,
+      "wall_seconds": 0.6780075999558903,
+      "available_ram_gib_before": 19.012908935546875
+    },
+    {
+      "name": "coup_chain_s0",
+      "group": "coupling_strength",
+      "spec": {
+        "topology": "chain",
+        "bath_modes": 96,
+        "beta": 2.0,
+        "eta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "omega0": 1.0,
+        "spring": 0.15,
+        "cutoff": 6.0,
+        "nu_max": 60.0,
+        "onsite_detuning": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "output": "data\\raw\\cases\\coup_chain_s0.json",
+      "status": "ok",
+      "returncode": 0,
+      "wall_seconds": 0.6432001999928616,
+      "available_ram_gib_before": 19.010799407958984
+    },
+    {
+      "name": "coup_triangle_s0",
+      "group": "coupling_strength",
+      "spec": {
+        "topology": "triangle",
+        "bath_modes": 96,
+        "beta": 2.0,
+        "eta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "omega0": 1.0,
+        "spring": 0.15,
+        "cutoff": 6.0,
+        "nu_max": 60.0,
+        "onsite_detuning": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "output": "data\\raw\\cases\\coup_triangle_s0.json",
+      "status": "ok",
+      "returncode": 0,
+      "wall_seconds": 0.6500031999894418,
+      "available_ram_gib_before": 19.012493133544922
+    },
+    {
+      "name": "coup_chain_s0.25",
+      "group": "coupling_strength",
+      "spec": {
+        "topology": "chain",
+        "bath_modes": 96,
+        "beta": 2.0,
+        "eta": [
+          0.0025,
+          0.01,
+          0.02
+        ],
+        "omega0": 1.0,
+        "spring": 0.15,
+        "cutoff": 6.0,
+        "nu_max": 60.0,
+        "onsite_detuning": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "output": "data\\raw\\cases\\coup_chain_s0.25.json",
+      "status": "ok",
+      "returncode": 0,
+      "wall_seconds": 0.6806420999928378,
+      "available_ram_gib_before": 19.00804901123047
+    },
+    {
+      "name": "coup_triangle_s0.25",
+      "group": "coupling_strength",
+      "spec": {
+        "topology": "triangle",
+        "bath_modes": 96,
+        "beta": 2.0,
+        "eta": [
+          0.0025,
+          0.01,
+          0.02
+        ],
+        "omega0": 1.0,
+        "spring": 0.15,
+        "cutoff": 6.0,
+        "nu_max": 60.0,
+        "onsite_detuning": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "output": "data\\raw\\cases\\coup_triangle_s0.25.json",
+      "status": "ok",
+      "returncode": 0,
+      "wall_seconds": 0.6487227999605238,
+      "available_ram_gib_before": 19.015689849853516
+    },
+    {
+      "name": "coup_chain_s0.5",
+      "group": "coupling_strength",
+      "spec": {
+        "topology": "chain",
+        "bath_modes": 96,
+        "beta": 2.0,
+        "eta": [
+          0.005,
+          0.02,
+          0.04
+        ],
+        "omega0": 1.0,
+        "spring": 0.15,
+        "cutoff": 6.0,
+        "nu_max": 60.0,
+        "onsite_detuning": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "output": "data\\raw\\cases\\coup_chain_s0.5.json",
+      "status": "ok",
+      "returncode": 0,
+      "wall_seconds": 0.6791984000010416,
+      "available_ram_gib_before": 19.010501861572266
+    },
+    {
+      "name": "coup_triangle_s0.5",
+      "group": "coupling_strength",
+      "spec": {
+        "topology": "triangle",
+        "bath_modes": 96,
+        "beta": 2.0,
+        "eta": [
+          0.005,
+          0.02,
+          0.04
+        ],
+        "omega0": 1.0,
+        "spring": 0.15,
+        "cutoff": 6.0,
+        "nu_max": 60.0,
+        "onsite_detuning": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "output": "data\\raw\\cases\\coup_triangle_s0.5.json",
+      "status": "ok",
+      "returncode": 0,
+      "wall_seconds": 0.6982866000034846,
+      "available_ram_gib_before": 19.020851135253906
+    },
+    {
+      "name": "coup_chain_s2",
+      "group": "coupling_strength",
+      "spec": {
+        "topology": "chain",
+        "bath_modes": 96,
+        "beta": 2.0,
+        "eta": [
+          0.02,
+          0.08,
+          0.16
+        ],
+        "omega0": 1.0,
+        "spring": 0.15,
+        "cutoff": 6.0,
+        "nu_max": 60.0,
+        "onsite_detuning": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "output": "data\\raw\\cases\\coup_chain_s2.json",
+      "status": "ok",
+      "returncode": 0,
+      "wall_seconds": 0.6786082999897189,
+      "available_ram_gib_before": 19.016136169433594
+    },
+    {
+      "name": "coup_triangle_s2",
+      "group": "coupling_strength",
+      "spec": {
+        "topology": "triangle",
+        "bath_modes": 96,
+        "beta": 2.0,
+        "eta": [
+          0.02,
+          0.08,
+          0.16
+        ],
+        "omega0": 1.0,
+        "spring": 0.15,
+        "cutoff": 6.0,
+        "nu_max": 60.0,
+        "onsite_detuning": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "output": "data\\raw\\cases\\coup_triangle_s2.json",
+      "status": "ok",
+      "returncode": 0,
+      "wall_seconds": 0.67808599997079,
+      "available_ram_gib_before": 19.016857147216797
+    },
+    {
+      "name": "coup_robust_chain_n64_s0.5",
+      "group": "coupling_robustness_n64",
+      "spec": {
+        "topology": "chain",
+        "bath_modes": 64,
+        "beta": 2.0,
+        "eta": [
+          0.005,
+          0.02,
+          0.04
+        ],
+        "omega0": 1.0,
+        "spring": 0.15,
+        "cutoff": 6.0,
+        "nu_max": 60.0,
+        "onsite_detuning": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "output": "data\\raw\\cases\\coup_robust_chain_n64_s0.5.json",
+      "status": "ok",
+      "returncode": 0,
+      "wall_seconds": 0.6411529000033624,
+      "available_ram_gib_before": 19.014667510986328
+    },
+    {
+      "name": "coup_robust_triangle_n64_s0.5",
+      "group": "coupling_robustness_n64",
+      "spec": {
+        "topology": "triangle",
+        "bath_modes": 64,
+        "beta": 2.0,
+        "eta": [
+          0.005,
+          0.02,
+          0.04
+        ],
+        "omega0": 1.0,
+        "spring": 0.15,
+        "cutoff": 6.0,
+        "nu_max": 60.0,
+        "onsite_detuning": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "output": "data\\raw\\cases\\coup_robust_triangle_n64_s0.5.json",
+      "status": "ok",
+      "returncode": 0,
+      "wall_seconds": 0.6266689000185579,
+      "available_ram_gib_before": 19.016414642333984
+    },
+    {
+      "name": "coup_robust_chain_n64_s2",
+      "group": "coupling_robustness_n64",
+      "spec": {
+        "topology": "chain",
+        "bath_modes": 64,
+        "beta": 2.0,
+        "eta": [
+          0.02,
+          0.08,
+          0.16
+        ],
+        "omega0": 1.0,
+        "spring": 0.15,
+        "cutoff": 6.0,
+        "nu_max": 60.0,
+        "onsite_detuning": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "output": "data\\raw\\cases\\coup_robust_chain_n64_s2.json",
+      "status": "ok",
+      "returncode": 0,
+      "wall_seconds": 0.6223046000231989,
+      "available_ram_gib_before": 19.014633178710938
+    },
+    {
+      "name": "coup_robust_triangle_n64_s2",
+      "group": "coupling_robustness_n64",
+      "spec": {
+        "topology": "triangle",
+        "bath_modes": 64,
+        "beta": 2.0,
+        "eta": [
+          0.02,
+          0.08,
+          0.16
+        ],
+        "omega0": 1.0,
+        "spring": 0.15,
+        "cutoff": 6.0,
+        "nu_max": 60.0,
+        "onsite_detuning": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "output": "data\\raw\\cases\\coup_robust_triangle_n64_s2.json",
+      "status": "ok",
+      "returncode": 0,
+      "wall_seconds": 0.6306646000011824,
+      "available_ram_gib_before": 19.028423309326172
+    }
+  ]
+}

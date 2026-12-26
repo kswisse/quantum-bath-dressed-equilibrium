@@ -1,0 +1,19 @@
+{
+  "topology": "triangle",
+  "bath_modes": 64,
+  "beta": 2.0,
+  "eta": [
+    0.01,
+    0.04,
+    0.08
+  ],
+  "omega0": 1.0,
+  "spring": 0.15,
+  "cutoff": 6.0,
+  "nu_max": 60.0,
+  "onsite_detuning": [
+    0.0,
+    0.0,
+    0.0
+  ]
+}

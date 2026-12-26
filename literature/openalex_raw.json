@@ -1,0 +1,562 @@
+{
+  "doi_records": {
+    "10.1016/0003-4916(63)90068-X": {
+      "doi": "10.1016/0003-4916(63)90068-x",
+      "title": "The theory of a general quantum system interacting with a linear dissipative system",
+      "authors": [
+        "Richard Phillips Feynman",
+        "F.L Vernon Jr."
+      ],
+      "journal": "Annals of Physics",
+      "volume": "24",
+      "issue": null,
+      "first_page": "118",
+      "last_page": "173",
+      "year": 1963,
+      "type": "article",
+      "publisher": null,
+      "source": "openalex"
+    },
+    "10.1016/0378-4371(83)90013-4": {
+      "doi": "10.1016/0378-4371(83)90013-4",
+      "title": "Path integral approach to quantum Brownian motion",
+      "authors": [
+        "A. O. Caldeira",
+        "Anthony J. Leggett"
+      ],
+      "journal": "Physica A: Statistical Mechanics and its Applications",
+      "volume": "121",
+      "issue": "3",
+      "first_page": "587",
+      "last_page": "616",
+      "year": 1983,
+      "type": "article",
+      "publisher": null,
+      "source": "openalex"
+    },
+    "10.1016/0370-1573(88)90023-3": {
+      "doi": "10.1016/0370-1573(88)90023-3",
+      "title": "Quantum Brownian motion: The functional integral approach",
+      "authors": [
+        "Hermann Grabert",
+        "Peter Schramm",
+        "Gert\u2010Ludwig Ingold"
+      ],
+      "journal": "Physics Reports",
+      "volume": "168",
+      "issue": "3",
+      "first_page": "115",
+      "last_page": "207",
+      "year": 1988,
+      "type": "article",
+      "publisher": null,
+      "source": "openalex"
+    },
+    "10.1103/PhysRevA.37.4419": {
+      "doi": "10.1103/physreva.37.4419",
+      "title": "Quantum Langevin equation",
+      "authors": [
+        "G. W. Ford",
+        "John T. Lewis",
+        "Robert F. O\u2019Connell"
+      ],
+      "journal": "Physical Review A",
+      "volume": "37",
+      "issue": "11",
+      "first_page": "4419",
+      "last_page": "4428",
+      "year": 1988,
+      "type": "article",
+      "publisher": null,
+      "source": "openalex"
+    },
+    "10.1103/PhysRevLett.102.210401": {
+      "doi": "10.1103/physrevlett.102.210401",
+      "title": "Fluctuation Theorem for Arbitrary Open Quantum Systems",
+      "authors": [
+        "Michele Campisi",
+        "Peter Talkner",
+        "Peter H\u00e4nggi"
+      ],
+      "journal": "Physical Review Letters",
+      "volume": "102",
+      "issue": "21",
+      "first_page": "210401",
+      "last_page": "210401",
+      "year": 2009,
+      "type": "article",
+      "publisher": null,
+      "source": "openalex"
+    },
+    "10.1103/PhysRevLett.124.160601": {
+      "doi": "10.1103/physrevlett.124.160601",
+      "title": "Strong Coupling Thermodynamics of Open Quantum Systems",
+      "authors": [
+        "\u0301Angel Rivas"
+      ],
+      "journal": "Physical Review Letters",
+      "volume": "124",
+      "issue": "16",
+      "first_page": "160601",
+      "last_page": "160601",
+      "year": 2020,
+      "type": "article",
+      "publisher": null,
+      "source": "openalex"
+    },
+    "10.1103/PhysRevE.110.014111": {
+      "doi": "10.1103/physreve.110.014111",
+      "title": "Structure of the Hamiltonian of mean force",
+      "authors": [
+        "Phillip C. Burke",
+        "Goran Nakerst",
+        "Masudul Haque"
+      ],
+      "journal": "Physical review. E",
+      "volume": "110",
+      "issue": "1",
+      "first_page": "014111",
+      "last_page": "014111",
+      "year": 2024,
+      "type": "article",
+      "publisher": null,
+      "source": "openalex"
+    },
+    "10.1103/PhysRevE.111.024139": {
+      "doi": "10.1103/physreve.111.024139",
+      "title": "Generalized Hamiltonian of mean-force approach to open quantum systems coupled to finite baths in thermoequilibrium",
+      "authors": [
+        "Xuerui Du",
+        "Jianhui Wang",
+        "Yongli Ma"
+      ],
+      "journal": "Physical review. E",
+      "volume": "111",
+      "issue": "2",
+      "first_page": "024139",
+      "last_page": "024139",
+      "year": 2025,
+      "type": "article",
+      "publisher": null,
+      "source": "openalex"
+    },
+    "10.1103/RevModPhys.84.621": {
+      "doi": "10.1103/revmodphys.84.621",
+      "title": "Gaussian quantum information",
+      "authors": [
+        "Christian Weedbrook",
+        "Stefano Pirandola",
+        "Ra\u00fal Garc\u00eda\u2212Patr\u00f3n",
+        "Nicolas J. Cerf",
+        "Timothy C. Ralph",
+        "Jeffrey H. Shapiro",
+        "Seth Lloyd"
+      ],
+      "journal": "Reviews of Modern Physics",
+      "volume": "84",
+      "issue": "2",
+      "first_page": "621",
+      "last_page": "669",
+      "year": 2012,
+      "type": "article",
+      "publisher": null,
+      "source": "openalex"
+    },
+    "10.1142/S1230161214400010": {
+      "doi": "10.1142/s1230161214400010",
+      "title": "Continuous Variable Quantum Information: Gaussian States and Beyond",
+      "authors": [
+        "Gerardo Adesso",
+        "Sammy Ragy",
+        "Antony R. Lee"
+      ],
+      "journal": "Open Systems & Information Dynamics",
+      "volume": "21",
+      "issue": "01n02",
+      "first_page": "1440001",
+      "last_page": "1440001",
+      "year": 2014,
+      "type": "article",
+      "publisher": null,
+      "source": "openalex"
+    },
+    "10.1103/PhysRevLett.120.030402": {
+      "doi": "10.1103/physrevlett.120.030402",
+      "title": "Nonperturbative Treatment of non-Markovian Dynamics of Open Quantum Systems",
+      "authors": [
+        "Dario Tamascelli",
+        "Andrea Smirne",
+        "Susana F. Huelga",
+        "Martin Bodo Plenio"
+      ],
+      "journal": "Physical Review Letters",
+      "volume": "120",
+      "issue": "3",
+      "first_page": "030402",
+      "last_page": "030402",
+      "year": 2018,
+      "type": "article",
+      "publisher": null,
+      "source": "openalex"
+    },
+    "10.1002/andp.202100089": {
+      "doi": "10.1002/andp.202100089",
+      "title": "Heat Transfer and Entanglement\u2013Non\u2010Equilibrium Correlation Spectra of Two Quantum Oscillators",
+      "authors": [
+        "Carsten Henkel"
+      ],
+      "journal": "Annalen der Physik",
+      "volume": "533",
+      "issue": "10",
+      "first_page": "2100089",
+      "last_page": null,
+      "year": 2021,
+      "type": "article",
+      "publisher": null,
+      "source": "openalex"
+    },
+    "10.3390/e24121814": {
+      "doi": "10.3390/e24121814",
+      "title": "Entanglement Dynamics of Coupled Quantum Oscillators in Independent NonMarkovian Baths",
+      "authors": [
+        "Jen-Tsung Hsiang",
+        "Onat Ar\u0131soy",
+        "B. L. Hu"
+      ],
+      "journal": "Entropy",
+      "volume": "24",
+      "issue": "12",
+      "first_page": "1814",
+      "last_page": null,
+      "year": 2022,
+      "type": "article",
+      "publisher": null,
+      "source": "openalex"
+    },
+    "10.1103/PhysRevLett.89.207901": {
+      "doi": "10.1103/physrevlett.89.207901",
+      "title": "Almost Every Pure State of Three Qubits Is Completely Determined by Its Two-Particle Reduced Density Matrices",
+      "authors": [
+        "Noah Linden",
+        "Sandu Popescu",
+        "William K. Wootters"
+      ],
+      "journal": "Physical Review Letters",
+      "volume": "89",
+      "issue": "20",
+      "first_page": "207901",
+      "last_page": "207901",
+      "year": 2002,
+      "type": "article",
+      "publisher": null,
+      "source": "openalex"
+    },
+    "10.1103/PhysRevA.88.042303": {
+      "doi": "10.1103/physreva.88.042303",
+      "title": "Gaussian entanglement induced by an extended thermal environment",
+      "authors": [
+        "Antonio A. Valido",
+        "Daniel Alonso",
+        "Sigmund Kohler"
+      ],
+      "journal": "Physical Review A",
+      "volume": "88",
+      "issue": "4",
+      "first_page": "042303",
+      "last_page": null,
+      "year": 2013,
+      "type": "article",
+      "publisher": null,
+      "source": "openalex"
+    },
+    "10.1103/PhysRevE.91.062123": {
+      "doi": "10.1103/physreve.91.062123",
+      "title": "Quantum correlations and energy currents across three dissipative oscillators",
+      "authors": [
+        "Antonio A. Valido",
+        "A. Ruiz",
+        "Daniel Alonso"
+      ],
+      "journal": "Physical Review E",
+      "volume": "91",
+      "issue": "6",
+      "first_page": "062123",
+      "last_page": "062123",
+      "year": 2015,
+      "type": "article",
+      "publisher": null,
+      "source": "openalex"
+    },
+    "10.1103/PhysRevA.87.032114": {
+      "doi": "10.1103/physreva.87.032114",
+      "title": "Avoiding dissipation in a system of three quantum harmonic oscillators",
+      "authors": [
+        "Gonzalo Manzano",
+        "Fernando Galve",
+        "Roberta Zambrini"
+      ],
+      "journal": "Physical Review A",
+      "volume": "87",
+      "issue": "3",
+      "first_page": "032114",
+      "last_page": null,
+      "year": 2013,
+      "type": "article",
+      "publisher": null,
+      "source": "openalex"
+    },
+    "10.1103/PhysRevA.76.032101": {
+      "doi": "10.1103/physreva.76.032101",
+      "title": "Networks of dissipative quantum harmonic oscillators: A general treatment",
+      "authors": [
+        "M. A. de Ponte",
+        "Salomon Sylvain Mizrahi",
+        "M. H. Y. Moussa"
+      ],
+      "journal": "Physical Review A",
+      "volume": "76",
+      "issue": "3",
+      "first_page": "032101",
+      "last_page": null,
+      "year": 2007,
+      "type": "article",
+      "publisher": null,
+      "source": "openalex"
+    },
+    "10.1063/1.1705319": {
+      "doi": "10.1063/1.1705319",
+      "title": "Properties of a Harmonic Crystal in a Stationary Nonequilibrium State",
+      "authors": [
+        "Z. Rieder",
+        "Joel Louis Lebowitz",
+        "\u00c9lliott H. Lieb"
+      ],
+      "journal": "Journal of Mathematical Physics",
+      "volume": "8",
+      "issue": "5",
+      "first_page": "1073",
+      "last_page": "1078",
+      "year": 1967,
+      "type": "article",
+      "publisher": null,
+      "source": "openalex"
+    }
+  },
+  "title_queries": {
+    "Hamiltonian of mean force in the weak-coupling and high-temperature approximations and refined quantum master equations": [
+      {
+        "doi": "10.1142/s0217751x22430217",
+        "title": "Hamiltonian of mean force in the weak-coupling and high-temperature approximations and refined quantum master equations",
+        "authors": [
+          "G. M. Timofeev",
+          "\u0410. \u0421. \u0422\u0440\u0443\u0448\u0435\u0447\u043a\u0438\u043d"
+        ],
+        "journal": "International Journal of Modern Physics A",
+        "volume": "37",
+        "issue": "20n21",
+        "first_page": "2243021",
+        "last_page": null,
+        "year": 2022,
+        "type": "article",
+        "publisher": null,
+        "source": "openalex"
+      },
+      {
+        "doi": "10.1103/physreva.103.062226",
+        "title": "Unified Gorini-Kossakowski-Lindblad-Sudarshan quantum master equation beyond the secular approximation",
+        "authors": [
+          "\u0410. \u0421. \u0422\u0440\u0443\u0448\u0435\u0447\u043a\u0438\u043d"
+        ],
+        "journal": "Physical Review A",
+        "volume": "103",
+        "issue": "6",
+        "first_page": "062226",
+        "last_page": null,
+        "year": 2021,
+        "type": "article",
+        "publisher": null,
+        "source": "openalex"
+      },
+      {
+        "doi": "10.1103/physrevb.110.064319",
+        "title": "Benchmarking quantum master equations beyond ultraweak coupling",
+        "authors": [
+          "Camilo Santiago Tello Breuer",
+          "Tobias Becker",
+          "Andr\u00e9 Eckardt"
+        ],
+        "journal": "Physical review. B./Physical review. B",
+        "volume": "110",
+        "issue": "6",
+        "first_page": "064319",
+        "last_page": null,
+        "year": 2024,
+        "type": "article",
+        "publisher": null,
+        "source": "openalex"
+      }
+    ],
+    "Quantum correlations and energy currents across finite harmonic chains": [
+      {
+        "doi": "10.1103/physreve.91.062123",
+        "title": "Quantum correlations and energy currents across three dissipative oscillators",
+        "authors": [
+          "Antonio A. Valido",
+          "A. Ruiz",
+          "Daniel Alonso"
+        ],
+        "journal": "Physical Review E",
+        "volume": "91",
+        "issue": "6",
+        "first_page": "062123",
+        "last_page": "062123",
+        "year": 2015,
+        "type": "article",
+        "publisher": null,
+        "source": "openalex"
+      },
+      {
+        "doi": "10.1088/1367-2630/aaba02",
+        "title": "A quantum Otto engine with finite heat baths: energy, correlations, and degradation",
+        "authors": [
+          "Alejandro Pozas-Kerstjens",
+          "Eric G Brown",
+          "Karen V. Hovhannisyan"
+        ],
+        "journal": "New Journal of Physics",
+        "volume": "20",
+        "issue": "4",
+        "first_page": "043034",
+        "last_page": "043034",
+        "year": 2018,
+        "type": "article",
+        "publisher": null,
+        "source": "openalex"
+      },
+      {
+        "doi": "10.1088/1751-8113/49/47/473001",
+        "title": "Measures and applications of quantum correlations",
+        "authors": [
+          "Gerardo Adesso",
+          "Thomas R. Bromley",
+          "Marco Cianciaruso"
+        ],
+        "journal": "Journal of Physics A: Mathematical and Theoretical",
+        "volume": "49",
+        "issue": "47",
+        "first_page": "473001",
+        "last_page": "473001",
+        "year": 2016,
+        "type": "article",
+        "publisher": null,
+        "source": "openalex"
+      }
+    ],
+    "Gaussian tripartite entanglement out of equilibrium": [
+      {
+        "doi": "10.1103/physreva.88.012309",
+        "title": "Gaussian tripartite entanglement out of equilibrium",
+        "authors": [
+          "Antonio A. Valido",
+          "Luis Alfonso Correa",
+          "Daniel Alonso"
+        ],
+        "journal": "Physical Review A",
+        "volume": "88",
+        "issue": "1",
+        "first_page": "012309",
+        "last_page": null,
+        "year": 2013,
+        "type": "article",
+        "publisher": null,
+        "source": "openalex"
+      },
+      {
+        "doi": "10.1088/1367-2630/16/12/123020",
+        "title": "Entanglement negativity in the harmonic chain out of equilibrium",
+        "authors": [
+          "Viktor Eisler",
+          "Zolt\u00e1n Zimbor\u00e1s"
+        ],
+        "journal": "New Journal of Physics",
+        "volume": "16",
+        "issue": "12",
+        "first_page": "123020",
+        "last_page": "123020",
+        "year": 2014,
+        "type": "article",
+        "publisher": null,
+        "source": "openalex"
+      },
+      {
+        "doi": "10.48550/arxiv.quant-ph/0702069",
+        "title": "Entanglement of Gaussian states",
+        "authors": [
+          "Gerardo Adesso"
+        ],
+        "journal": "arXiv",
+        "volume": null,
+        "issue": null,
+        "first_page": null,
+        "last_page": null,
+        "year": 2007,
+        "type": "preprint",
+        "publisher": null,
+        "source": "openalex"
+      }
+    ],
+    "Asymptotic Discord and Entanglement of Non-Resonant Harmonic Oscillators in an Equilibrium Environment": [
+      {
+        "doi": "10.1103/physreva.86.012110",
+        "title": "Asymptotic discord and entanglement of nonresonant harmonic oscillators under weak and strong dissipation",
+        "authors": [
+          "Luis Alfonso Correa",
+          "Antonio A. Valido",
+          "Daniel Alonso"
+        ],
+        "journal": "Physical Review A",
+        "volume": "86",
+        "issue": "1",
+        "first_page": "012110",
+        "last_page": null,
+        "year": 2012,
+        "type": "article",
+        "publisher": null,
+        "source": "openalex"
+      },
+      {
+        "doi": "10.1103/physreva.85.032118",
+        "title": "Dynamics of Gaussian discord between two oscillators interacting with a common environment",
+        "authors": [
+          "Jos\u00e9 Nahuel Freitas",
+          "Juan Pablo Paz"
+        ],
+        "journal": "Physical Review A",
+        "volume": "85",
+        "issue": "3",
+        "first_page": "032118",
+        "last_page": null,
+        "year": 2012,
+        "type": "article",
+        "publisher": null,
+        "source": "openalex"
+      },
+      {
+        "doi": "",
+        "title": "Multipartite entanglement in harmonic oscillators subjected to dissipative quantum dynamics",
+        "authors": [
+          "Antonio Aljandro Valido Flores"
+        ],
+        "journal": "RIULL (Universidad de La Laguna)",
+        "volume": null,
+        "issue": null,
+        "first_page": null,
+        "last_page": null,
+        "year": 2015,
+        "type": "dissertation",
+        "publisher": null,
+        "source": "openalex"
+      }
+    ]
+  }
+}

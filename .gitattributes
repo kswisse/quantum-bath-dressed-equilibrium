@@ -1,0 +1,2 @@
+# Preserve exact bytes so SHA-256 checksums stay valid on every platform.
+* -text

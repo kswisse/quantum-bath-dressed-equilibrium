@@ -1,0 +1,22 @@
+# Python caches and virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.qbox-cache/
+
+# Local configuration and secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Temporary files and OS metadata
+*.tmp
+*.bak
+*.swp
+.DS_Store
+Thumbs.db
+
+# Local Git metadata
+.git/
