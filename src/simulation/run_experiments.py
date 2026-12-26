@@ -13,6 +13,7 @@ import json
 import os
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 from datetime import datetime, timezone
@@ -27,6 +28,33 @@ from resource_guard import detect_resources  # noqa: E402
 GIB = 1024 ** 3
 MIN_FREE_RAM_GIB = 8.0
 TIMEOUT_SECONDS = 60
+_WORKER_LOCK = threading.Lock()
+
+
+def run_single_worker(python, worker, spec_path, out_path, log_path, env):
+    """Run exactly one worker subprocess with the fixed 60 s timeout.
+
+    A non-blocking lock makes concurrent worker execution fail closed.
+    Returns (returncode, status), where status is 'ok', 'failed', or 'timeout'.
+    """
+    if not _WORKER_LOCK.acquire(blocking=False):
+        raise RuntimeError("another worker is already running; only one worker at a time is allowed")
+    try:
+        try:
+            proc = subprocess.run(
+                [python, str(worker), str(spec_path), str(out_path)],
+                cwd=str(PACKAGE_ROOT), env=env, text=True,
+                capture_output=True, timeout=TIMEOUT_SECONDS, check=False,
+            )
+        except subprocess.TimeoutExpired:
+            log_path.write_text("TIMEOUT: case exceeded 60 s safety limit.\n", encoding="utf-8")
+            return None, "timeout"
+        log_path.write_text(
+            f"STDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}\n", encoding="utf-8"
+        )
+        return proc.returncode, ("ok" if proc.returncode == 0 else "failed")
+    finally:
+        _WORKER_LOCK.release()
 
 BASE = dict(
     topology="chain", bath_modes=96, beta=2.0,
@@ -153,23 +181,9 @@ def main() -> int:
         log_path = log_dir / f"{name}.log"
         spec_path.write_text(json.dumps(spec, indent=2), encoding="utf-8")
         t0 = time.perf_counter()
-        status = "ok"
-        returncode = None
-        try:
-            proc = subprocess.run(
-                [python, str(worker), str(spec_path), str(out_path)],
-                cwd=str(PACKAGE_ROOT), env=env, text=True,
-                capture_output=True, timeout=TIMEOUT_SECONDS, check=False,
-            )
-            returncode = proc.returncode
-            log_path.write_text(
-                f"STDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}\n", encoding="utf-8"
-            )
-            if proc.returncode != 0:
-                status = "failed"
-        except subprocess.TimeoutExpired:
-            status = "timeout"
-            log_path.write_text("TIMEOUT: case exceeded 60 s safety limit.\n", encoding="utf-8")
+        returncode, status = run_single_worker(
+            python, worker, spec_path, out_path, log_path, env
+        )
         wall = time.perf_counter() - t0
         entry = {
             "name": name, "group": group, "spec": spec,

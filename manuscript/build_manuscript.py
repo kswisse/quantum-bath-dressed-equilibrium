@@ -483,7 +483,12 @@ para(
     "per case. These limits are stricter than the archived original Q-Box configuration (4 GiB); the research runner "
     "enforces its own limits and does not depend on that configuration. The orchestrator "
     "src/simulation/run_experiments.py deduplicates cases, runs them sequentially through a fail-closed worker, and "
-    "records timings and RAM in data/raw/case_index.json."
+    "records timings and RAM in data/raw/case_index.json. The worker and solver validate the specification with the "
+    "standard library only and enforce the 128-mode cap before NumPy/SciPy import or stiffness-matrix allocation; "
+    "non-integer, boolean, out-of-range, and non-finite parameters are refused. A non-blocking lock permits only "
+    "one worker at a time, and the worker starts its own 60 s watchdog timer in addition to the orchestrator "
+    "subprocess timeout. The independent validation script applies the same priority, RAM, thread, GPU, and "
+    "timeout preflight before numerical imports."
 )
 
 table(
@@ -495,9 +500,9 @@ table(
         ["Numerical threads", "max 2", "Environment variables set by runner"],
         ["Process priority", "below normal", "Set in worker before NumPy import"],
         ["Available RAM before each case", ">= 8.0 GiB (observed {:.2f} to {:.2f} GiB)".format(min(ram), max(ram)), "Stricter than original 4 GiB config"],
-        ["Timeout per simulation", "60 s", "Subprocess timeout"],
-        ["Bath modes per reservoir", "max 128", "Largest case n_b = 128"],
-        ["Concurrency", "1 worker process", "Sequential loop"],
+        ["Timeout per simulation", "60 s", "Orchestrator timeout plus worker watchdog"],
+        ["Bath modes per reservoir", "max 128", "Enforced before matrix allocation"],
+        ["Concurrency", "1 worker process", "Sequential loop plus lock"],
         ["Cases run", "{} unique ({} listed, {} aliases)".format(n_cases, n_cases + n_alias, n_alias), "All status ok"],
         ["Total wall time", "{:.2f} s".format(total_wall_s), "{} to {}".format(index["started_utc"], index["finished_utc"])],
         ["Max single-case wall time", "{:.3f} s".format(max_wall), "Includes interpreter start and safety checks"],
@@ -517,7 +522,9 @@ bullet(
     "(a) Continuum-bath Matsubara sum. The continuum Ohmic self-energy of each reservoir is used in a Matsubara sum "
     "over imaginary frequencies, with an asymptotic tail correction. This gives an independent expression for the "
     "system covariance and deltaC. This benchmark "
-    "uses the continuum limit only as a numerical reference; the production model is always finite-discretized."
+    "uses the continuum limit only as a numerical reference; the production model is always finite-discretized. "
+    "Symplectic eigenvalues are extracted from the eigenvalues of i Omega Sigma by value, with imaginary-residual "
+    "and mode-count checks, and cross-checked against the canonical sqrt(Q) P sqrt(Q) eigenvalues for all three modes."
 )
 bullet(
     "(b) Alternative finite-bath discretization. The Ohmic integral is discretized on [0, infinity) with "
@@ -840,7 +847,9 @@ para(
     "Table 14 compares the finite-bath results with the independent continuum Matsubara benchmark, the alternative "
     f"Gauss-Laguerre discretization and Fock-space diagonalization. At n_b = 128 the Gauss-Legendre finite-bath result "
     f"differs from the continuum benchmark by at most {sci(d128_max, 2)} in max|deltaC_ij| (chain {sci(d128_c, 2)}, "
-    f"triangle {sci(d128_t, 2)}) and by {sci(max(d128_sym_c, d128_sym_t), 2)} in the minimum symplectic eigenvalue. The "
+    f"triangle {sci(d128_t, 2)}) and by {sci(max(d128_sym_c, d128_sym_t), 2)} in the minimum symplectic eigenvalue. "
+    "The continuum symplectic spectrum is [0.603707, 0.638442, 0.663922] for the chain and [0.601561, 0.606365, "
+    "0.663469] for the triangle; the minimum values are unchanged by the corrected extraction. The "
     f"Gauss-Laguerre discretization converges to the same continuum value (max difference {sci(glag128_max, 2)} at "
     f"n_b = 128), and the two discretizations agree with each other to {sci(abs(get(C[('chain', 128)], 'max_abs_offdiagonal_deltaC') - glag['chain_n128']['max_abs_offdiagonal_deltaC']), 2)} "
     "(chain) and "
@@ -958,7 +967,7 @@ para(
     "are numerical and were run on one Windows 11 machine under the stated safety limits; no laboratory data are "
     "involved. (vii) The literature audit verified bibliographic metadata, not the full text of every reference; the "
     "novelty position is based on the closest works identified and does not exclude other related literature. "
-    "See SCIENTIFIC_LIMITATIONS.md for the full list."
+    "(viii) This research has not undergone peer review. See SCIENTIFIC_LIMITATIONS.md for the full list."
 )
 
 h1("10. Conclusion")

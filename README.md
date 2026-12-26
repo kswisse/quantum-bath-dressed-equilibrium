@@ -42,11 +42,12 @@ H = (1/2) p^T p + (1/2) q^T K_sys q
 
 - **Archived baseline:** all 12 observables (6 per topology) agree with the archived 32-mode summary with absolute difference `0.0`.
 - **Continuum Matsubara benchmark:** exact Ohmic self-energy, finite Matsubara sum plus analytic tail; at `n_b = 128` the difference is about `4.3e-11` in `max|deltaC_ij|` and `2.0e-8` in the minimum symplectic eigenvalue.
+- **Independent symplectic spectrum:** symplectic eigenvalues are extracted from the eigenvalues of `i Omega Sigma` by value, with imaginary-residual and mode-count checks, and cross-checked against the canonical `sqrt(Q) P sqrt(Q)` method for all three modes. The continuum chain spectrum is `[0.603707264, 0.638442210, 0.663922660]` and the triangle spectrum is `[0.601561308, 0.606364916, 0.663469326]`.
 - **Gauss-Laguerre bath:** alternative finite-bath quadrature on `[0, infinity)` with `n_b = 32, 64, 128`; at `n_b = 128` it agrees with the continuum benchmark at the `1e-10` level.
 - **Fock benchmark:** two coupled oscillators with **no bath**, truncated at `N = 8` states per mode (dimension 64); checks covariance conventions at the `1e-5` level, not finite-bath or three-site Fock physics.
 - **Analytic limits:** high-temperature expansion, zero-coupling limit, bath-swap symmetry, and weak-coupling scaling.
 - **Internal case checks:** 11 checks per case, including positive stiffness, Schur-complement equality, finite and symmetric covariances, positive `Q` and `P`, symplectic floor, real `deltaC`, and nonnegative counterterms. All 36 archived cases pass all 396 checks.
-- **Package tests:** 9 unit tests cover local solver presence, internal checks, symplectic floor, counterterm tail, zero coupling, bath-swap symmetry, exact 32-mode baseline reproduction, result tables and validation, and figures.
+- **Package tests:** 20 unit tests cover local solver presence, internal checks, symplectic floor and extraction cross-checks, counterterm tail, zero coupling, bath-swap symmetry, exact 32-mode baseline reproduction, result tables and validation, figures, and safety boundaries (128-mode cap, invalid inputs, RAM and priority refusals, one-worker lock, 60 s timeout, no GPU, and thread limits before NumPy import).
 
 ## Scope and limitations
 
@@ -209,14 +210,14 @@ The full grid run is optional. The tests and baseline comparison are the smalles
 
 - CPU only; `CUDA_VISIBLE_DEVICES` set to empty; no GPU use.
 - Maximum 2 numerical threads (`OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS` and related variables set to `2`).
-- Below-normal process priority set inside each worker before NumPy is imported.
-- At least 8.0 GiB available physical RAM checked before every case (observed range 18.99-19.03 GiB).
-- One simulation worker process at a time; 60 s timeout per case.
-- At most 128 bath modes per reservoir (the largest case is 128).
+- Below-normal process priority set inside each worker before NumPy is imported; the independent validation script applies the same preflight.
+- At least 8.0 GiB available physical RAM checked before every case and before independent validation (observed range for the archived run: 18.99-19.03 GiB).
+- One simulation worker process at a time; 60 s timeout per case in the orchestrator, plus a 60 s worker self-timeout watchdog.
+- At most 128 bath modes per reservoir, enforced in the worker and solver before allocating the stiffness matrix; non-integer, boolean, out-of-range, and non-finite parameters are refused.
 - No stress tests, GPU work, overclocking, undervolting, administrator privileges, driver/BIOS/registry/power-plan changes, background services, or automatic startup tasks.
 - Files are written only inside the repository. The archived raw run is preserved.
 
-Observed budget for the archived 36-case run: 36/36 cases with `status = ok`, all 11 internal checks passed in every case, total wall time 23.85 s, maximum single-case wall time 0.705 s, maximum in-process compute time 0.0536 s, maximum peak working set 62.4 MiB.
+Observed budget for the archived 36-case run: 36/36 cases with `status = ok`, all 11 internal checks passed in every case, total worker wall time 23.85 s (total wall window 23.88 s), maximum single-case wall time 0.705 s, maximum in-process compute time 0.0536 s, maximum peak working set 62.4 MiB.
 
 ## What is original vs. new
 

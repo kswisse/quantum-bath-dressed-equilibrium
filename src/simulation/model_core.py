@@ -19,6 +19,7 @@ from datetime import datetime, timezone
 
 import numpy as np
 
+from resource_guard import validate_case_spec
 from standalone_solver import (
     adjacency_laplacian,
     ohmic_exp_quadrature,
@@ -76,8 +77,9 @@ def _get_peak_working_set_bytes():
 
 def compute_case(spec: dict) -> dict:
     """Run one finite-bath Gaussian equilibrium case with audit diagnostics."""
+    validate_case_spec(spec)
     topology = spec["topology"]
-    n_bath = int(spec["bath_modes"])
+    n_bath = spec["bath_modes"]
     beta = float(spec["beta"])
     eta = tuple(float(v) for v in spec["eta"])
     omega0 = float(spec.get("omega0", 1.0))

@@ -2,20 +2,41 @@
 from __future__ import annotations
 
 import csv
+import builtins
 import json
+import os
+import subprocess
 import sys
+import tempfile
+import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[1]
 SIM_DIR = PACKAGE_ROOT / "src" / "simulation"
-if str(SIM_DIR) not in sys.path:
-    sys.path.insert(0, str(SIM_DIR))
+VAL_DIR = PACKAGE_ROOT / "src" / "validation"
+for _path in (SIM_DIR, VAL_DIR):
+    if str(_path) not in sys.path:
+        sys.path.insert(0, str(_path))
 
+import independent_validation  # noqa: E402
 import model_core  # noqa: E402
+import resource_guard  # noqa: E402
+import run_experiments  # noqa: E402
 import standalone_solver  # noqa: E402
+import worker_case  # noqa: E402
+
+SYMPLECTIC_TARGETS = {
+    "chain": [0.603707264498179, 0.638442209940823, 0.663922660105030],
+    "triangle": [0.601561307817795, 0.606364916106446, 0.663469325812716],
+}
+THREAD_VARS = (
+    "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
+    "VECLIB_MAXIMUM_THREADS", "NUMEXPR_NUM_THREADS", "BLIS_NUM_THREADS",
+)
 
 BASE = dict(topology="chain", bath_modes=12, beta=2.0, eta=[0.01, 0.04, 0.08],
             omega0=1.0, spring=0.15, cutoff=6.0, nu_max=60.0,
@@ -112,6 +133,12 @@ class ResearchPackageTests(unittest.TestCase):
         self.assertEqual(base["max_abs_diff"], 0.0)
 
         val = json.loads((PACKAGE_ROOT / "data" / "processed" / "independent_validation.json").read_text(encoding="utf-8"))
+        for topo in ("chain", "triangle"):
+            self.assertEqual(len(val["continuum_matsubara"][topo]["symplectic_eigenvalues"]), 3)
+            np.testing.assert_allclose(
+                val["continuum_matsubara"][topo]["symplectic_eigenvalues"],
+                SYMPLECTIC_TARGETS[topo], rtol=1e-9, atol=1e-9,
+            )
         self.assertLess(val["fock_benchmark"]["max_abs_Q_diff"], 1e-5)
         self.assertLess(val["fock_benchmark"]["max_abs_P_diff"], 1e-5)
         self.assertLess(val["fock_benchmark"]["truncation_high_level_population"], 1e-10)
@@ -123,6 +150,178 @@ class ResearchPackageTests(unittest.TestCase):
             n128 = val["gauss_laguerre_finite_bath"][f"{topo}_n128"]
             cont = val["continuum_matsubara"][topo]
             self.assertLess(abs(n128["max_abs_offdiagonal_deltaC"] - cont["max_abs_offdiagonal_deltaC"]), 1e-9)
+
+    def test_symplectic_direct_matches_canonical_all_modes(self):
+        for topo in ("chain", "triangle"):
+            Q, P, _ = independent_validation.continuum_covariance(topo)
+            direct = independent_validation.symplectic_eigenvalues_independent(Q, P)
+            w2, U = np.linalg.eigh(Q)
+            Q_half = (U * np.sqrt(w2)) @ U.T
+            canonical = np.sort(np.sqrt(np.linalg.eigvalsh(Q_half @ P @ Q_half)))
+            self.assertEqual(direct.shape, (3,))
+            np.testing.assert_allclose(direct, canonical, rtol=1e-10, atol=1e-10)
+            np.testing.assert_allclose(direct, SYMPLECTIC_TARGETS[topo], rtol=1e-9, atol=1e-9)
+
+    def test_symplectic_rejects_invalid_spectrum(self):
+        Q = np.diag([1.0, 1.0, 1.0])
+        P = np.diag([0.0, 1.0, 1.0])
+        with self.assertRaises(ValueError):
+            independent_validation.symplectic_eigenvalues_independent(Q, P)
+        with self.assertRaises(ValueError):
+            independent_validation.symplectic_eigenvalues_independent(np.eye(2), np.eye(3))
+
+    def test_bath_modes_128_accepted(self):
+        spec = dict(BASE, bath_modes=128)
+        result = model_core.compute_case(spec)
+        self.assertTrue(result["all_checks_passed"])
+        self.assertEqual(result["diagnostics"]["dimension_full"], 3 + 3 * 128)
+
+    def test_bath_modes_129_rejected_before_allocation(self):
+        with self.assertRaises(ValueError):
+            resource_guard.validate_case_spec(dict(BASE, bath_modes=129))
+        with mock.patch.object(standalone_solver.np, "zeros",
+                               side_effect=AssertionError("matrix allocation attempted")):
+            with self.assertRaises(ValueError):
+                standalone_solver.full_stiffness(
+                    "chain", BASE["eta"], BASE["omega0"], BASE["spring"],
+                    BASE["cutoff"], 129, BASE["nu_max"], BASE["onsite_detuning"],
+                )
+
+    def test_invalid_bath_mode_types_and_parameters_rejected(self):
+        for bad in (True, False, 12.0, "12", None, 0, -1, 129, 1.5):
+            with self.subTest(bad=bad), self.assertRaises((TypeError, ValueError)):
+                resource_guard.validate_case_spec(dict(BASE, bath_modes=bad))
+        for key, bad in (
+            ("beta", float("nan")), ("beta", 0.0), ("omega0", float("inf")),
+            ("spring", -1.0), ("cutoff", float("nan")), ("nu_max", 0.0),
+        ):
+            with self.subTest(key=key, bad=bad), self.assertRaises(ValueError):
+                resource_guard.validate_case_spec(dict(BASE, **{key: bad}))
+        with self.assertRaises(ValueError):
+            resource_guard.validate_case_spec(dict(BASE, eta=[0.01, float("nan"), 0.08]))
+        with self.assertRaises(ValueError):
+            resource_guard.validate_case_spec(dict(BASE, onsite_detuning=[-1.0, 0.0, 0.0]))
+
+    def test_worker_refuses_invalid_spec_before_numpy_import(self):
+        original_import = builtins.__import__
+
+        def guarded_import(name, *args, **kwargs):
+            if name == "numpy" or name.startswith("scipy"):
+                raise AssertionError(f"numerical import attempted before spec refusal: {name}")
+            return original_import(name, *args, **kwargs)
+
+        with tempfile.TemporaryDirectory() as td:
+            spec_path = Path(td) / "spec.json"
+            out_path = Path(td) / "out.json"
+            spec_path.write_text(json.dumps(dict(BASE, bath_modes=129)), encoding="utf-8")
+            with mock.patch.object(sys, "argv", ["worker_case.py", str(spec_path), str(out_path)]), \
+                    mock.patch("builtins.__import__", side_effect=guarded_import):
+                rc = worker_case.main()
+            self.assertEqual(rc, 6)
+            self.assertFalse(out_path.exists())
+
+    def test_worker_refuses_low_ram(self):
+        with tempfile.TemporaryDirectory() as td:
+            spec_path = Path(td) / "spec.json"
+            out_path = Path(td) / "out.json"
+            spec_path.write_text(json.dumps(BASE), encoding="utf-8")
+            low = resource_guard.SystemResources(
+                total_ram_bytes=16 * resource_guard.GIB,
+                available_ram_bytes=int(4 * resource_guard.GIB),
+                cpu_count=8, free_disk_bytes=resource_guard.GIB,
+            )
+            with mock.patch.object(sys, "argv", ["worker_case.py", str(spec_path), str(out_path)]), \
+                    mock.patch.object(resource_guard, "set_below_normal_priority", return_value=True), \
+                    mock.patch.object(resource_guard, "detect_resources", return_value=low):
+                rc = worker_case.main()
+            self.assertEqual(rc, 5)
+            self.assertFalse(out_path.exists())
+
+    def test_worker_refuses_when_priority_cannot_be_lowered(self):
+        with tempfile.TemporaryDirectory() as td:
+            spec_path = Path(td) / "spec.json"
+            out_path = Path(td) / "out.json"
+            spec_path.write_text(json.dumps(BASE), encoding="utf-8")
+            with mock.patch.object(sys, "argv", ["worker_case.py", str(spec_path), str(out_path)]), \
+                    mock.patch.object(resource_guard, "set_below_normal_priority", return_value=False):
+                rc = worker_case.main()
+            self.assertEqual(rc, 4)
+            self.assertFalse(out_path.exists())
+
+    def test_orchestrator_runs_only_one_worker_at_a_time(self):
+        with run_experiments._WORKER_LOCK:
+            with self.assertRaises(RuntimeError):
+                run_experiments.run_single_worker(
+                    sys.executable, "worker.py", "spec.json", "out.json",
+                    Path("log.txt"), {},
+                )
+
+    def test_worker_timeout_is_60s_and_active(self):
+        self.assertEqual(run_experiments.TIMEOUT_SECONDS, 60)
+        self.assertEqual(worker_case.WORKER_TIMEOUT_SECONDS, 60)
+        completed = mock.Mock(returncode=0, stdout="", stderr="")
+        with tempfile.TemporaryDirectory() as td:
+            log_path = Path(td) / "worker.log"
+            with mock.patch("run_experiments.subprocess.run", return_value=completed) as mocked:
+                rc, status = run_experiments.run_single_worker(
+                    sys.executable, "worker.py", "spec.json", "out.json", log_path, {},
+                )
+            self.assertEqual((rc, status), (0, "ok"))
+            self.assertEqual(mocked.call_args.kwargs["timeout"], 60)
+            with mock.patch("run_experiments.subprocess.run",
+                            side_effect=run_experiments.subprocess.TimeoutExpired(cmd="worker", timeout=60)):
+                rc, status = run_experiments.run_single_worker(
+                    sys.executable, "worker.py", "spec.json", "out.json", log_path, {},
+                )
+            self.assertEqual((rc, status), (None, "timeout"))
+        script = (
+            f"import sys,time; sys.path.insert(0, {str(SIM_DIR)!r}); "
+            "import worker_case; worker_case._start_watchdog(0.2); time.sleep(5)"
+        )
+        t0 = time.perf_counter()
+        proc = subprocess.run([sys.executable, "-c", script], capture_output=True,
+                              text=True, timeout=10)
+        elapsed = time.perf_counter() - t0
+        self.assertEqual(proc.returncode, 124)
+        self.assertLess(elapsed, 5.0)
+
+    def test_worker_thread_and_gpu_limits_before_numpy_import(self):
+        captured = {}
+        original_import = builtins.__import__
+
+        def recording_import(name, *args, **kwargs):
+            if (name == "numpy" or name.startswith("scipy")) and name not in captured:
+                captured[name] = {k: os.environ.get(k) for k in THREAD_VARS + ("CUDA_VISIBLE_DEVICES",)}
+            return original_import(name, *args, **kwargs)
+
+        with tempfile.TemporaryDirectory() as td:
+            spec_path = Path(td) / "spec.json"
+            out_path = Path(td) / "out.json"
+            spec_path.write_text(json.dumps(dict(BASE, bath_modes=4)), encoding="utf-8")
+            enough = resource_guard.SystemResources(
+                total_ram_bytes=16 * resource_guard.GIB,
+                available_ram_bytes=12 * resource_guard.GIB,
+                cpu_count=8, free_disk_bytes=resource_guard.GIB,
+            )
+            with mock.patch.dict(os.environ, {}, clear=False), \
+                    mock.patch.object(sys, "argv", ["worker_case.py", str(spec_path), str(out_path)]), \
+                    mock.patch.object(resource_guard, "set_below_normal_priority", return_value=True), \
+                    mock.patch.object(resource_guard, "detect_resources", return_value=enough), \
+                    mock.patch("builtins.__import__", side_effect=recording_import):
+                rc = worker_case.main()
+            self.assertEqual(rc, 0)
+            data = json.loads(out_path.read_text(encoding="utf-8"))
+            self.assertEqual(data["safety"]["cuda_visible_devices"], "")
+            self.assertFalse(data["safety"]["gpu_used"])
+            self.assertEqual(data["safety"]["worker_timeout_seconds"], 60)
+            self.assertEqual(data["safety"]["max_bath_modes_per_reservoir"], 128)
+            for var in THREAD_VARS:
+                self.assertEqual(data["safety"]["thread_environment"][var], "2")
+            self.assertIn("numpy", captured)
+            for name, env in captured.items():
+                for var in THREAD_VARS:
+                    self.assertEqual(env[var], "2", msg=f"{name}: {var}")
+                self.assertEqual(env["CUDA_VISIBLE_DEVICES"], "", msg=name)
 
     def test_figures_exist(self):
         for i, name in enumerate([

@@ -10,6 +10,8 @@
 
 **Post-QA release-hardening note (2026-12-27):** This report is the historical QA record for the original 1.0.0 content. A later release-hardening revision replaced the external Q-Box solver dependency with a standalone solver, added the archived baseline summary to `data/reference/`, and updated checksums and documentation. The scientific findings, caveats (DOCX layout not visually inspected; plain-text equations), and GO recommendation are unchanged.
 
+**Post-QA technical-audit note (2026-12-27):** A later technical audit corrected the independent symplectic eigenvalue extraction in `src/validation/independent_validation.py` (the old code selected eigenvalues by array position). The corrected full continuum chain spectrum is `[0.603707264498179, 0.638442209940823, 0.663922660105030]`; the triangle spectrum is `[0.601561307817795, 0.606364916106446, 0.663469325812716]`. The reported minimum symplectic eigenvalues used in the manuscript are unchanged (0.603707 chain, 0.601561 triangle), so no reported scientific conclusion changed. The audit also added fail-closed hardware-safety enforcement (128-mode cap before allocation, input validation before NumPy/SciPy import, worker self-timeout, one-worker lock, and the same preflight for independent validation). See `FINAL_TECHNICAL_AUDIT_REPORT.md` for the audit record.
+
 ---
 
 ## 1. Visual inspection results

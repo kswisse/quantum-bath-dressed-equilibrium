@@ -6,12 +6,88 @@ SciPy, CUDA, or any external Q-Box module.
 from __future__ import annotations
 
 import ctypes
+import math
 import os
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
 GIB = 1024 ** 3
+MIN_FREE_RAM_GIB = 8.0
+MAX_BATH_MODES_PER_RESERVOIR = 128
+
+
+def _is_finite_number(value) -> bool:
+    """Return True only for a non-boolean real number with a finite value."""
+    return (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and math.isfinite(float(value))
+    )
+
+
+def validate_case_spec(spec: dict) -> None:
+    """Fail-closed validation of a simulation specification without NumPy.
+
+    This uses only the Python standard library.  The worker calls it before
+    importing NumPy/SciPy, and the solver calls it before allocating the full
+    stiffness matrix.  It rejects boolean and non-integer bath-mode counts,
+    out-of-range bath modes, and invalid or non-finite physical parameters.
+    """
+    if not isinstance(spec, dict):
+        raise ValueError("specification must be a JSON object")
+
+    if "bath_modes" not in spec:
+        raise ValueError("missing bath_modes")
+    bath_modes = spec["bath_modes"]
+    if type(bath_modes) is not int:
+        raise ValueError(
+            f"bath_modes must be an integer, not {type(bath_modes).__name__}: {bath_modes!r}"
+        )
+    if bath_modes < 1 or bath_modes > MAX_BATH_MODES_PER_RESERVOIR:
+        raise ValueError(
+            f"bath_modes must be between 1 and {MAX_BATH_MODES_PER_RESERVOIR}; got {bath_modes}"
+        )
+
+    topology = spec.get("topology")
+    if topology not in ("chain", "triangle"):
+        raise ValueError("topology must be 'chain' or 'triangle'")
+
+    beta = spec.get("beta")
+    if not _is_finite_number(beta) or float(beta) <= 0.0:
+        raise ValueError(f"beta must be finite and positive; got {beta!r}")
+
+    eta = spec.get("eta")
+    if not isinstance(eta, (list, tuple)) or len(eta) != 3:
+        raise ValueError("eta must be a list of three nonnegative finite numbers")
+    for value in eta:
+        if not _is_finite_number(value) or float(value) < 0.0:
+            raise ValueError(f"eta values must be nonnegative and finite; got {value!r}")
+
+    omega0 = spec.get("omega0", 1.0)
+    if not _is_finite_number(omega0) or float(omega0) <= 0.0:
+        raise ValueError(f"omega0 must be finite and positive; got {omega0!r}")
+
+    spring = spec.get("spring", 0.15)
+    if not _is_finite_number(spring) or float(spring) < 0.0:
+        raise ValueError(f"spring must be finite and nonnegative; got {spring!r}")
+
+    cutoff = spec.get("cutoff", 6.0)
+    if not _is_finite_number(cutoff) or float(cutoff) <= 0.0:
+        raise ValueError(f"cutoff must be finite and positive; got {cutoff!r}")
+
+    nu_max = spec.get("nu_max", 60.0)
+    if not _is_finite_number(nu_max) or float(nu_max) <= 0.0:
+        raise ValueError(f"nu_max must be finite and positive; got {nu_max!r}")
+
+    onsite = spec.get("onsite_detuning", (0.0, 0.0, 0.0))
+    if not isinstance(onsite, (list, tuple)) or len(onsite) != 3:
+        raise ValueError("onsite_detuning must contain exactly three values")
+    for value in onsite:
+        if not _is_finite_number(value):
+            raise ValueError(f"onsite_detuning values must be finite; got {value!r}")
+        if float(omega0) + float(value) <= 0.0:
+            raise ValueError("all bare oscillator frequencies must be positive")
 
 
 @dataclass

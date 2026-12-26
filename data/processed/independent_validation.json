@@ -1,5 +1,5 @@
 {
-  "created_utc": "2026-12-25T18:06:45.053424+00:00",
+  "created_utc": "2026-12-26T18:53:43.863927+00:00",
   "continuum_matsubara": {
     "chain": {
       "Q": [
@@ -57,10 +57,10 @@
       "deltaC_13": 1.4969268633227735e-06,
       "deltaC_23": 0.00011529766488901569,
       "max_abs_offdiagonal_deltaC": 0.00011529766488901569,
-      "min_symplectic_eigenvalue": 0.6037072644981791,
+      "min_symplectic_eigenvalue": 0.6037072644981792,
       "symplectic_eigenvalues": [
-        0.6037072644981791,
-        0.6639226601050305,
+        0.6037072644981792,
+        0.638442209940823,
         0.6639226601050312
       ]
     },
@@ -123,8 +123,8 @@
       "min_symplectic_eigenvalue": 0.6015613078177949,
       "symplectic_eigenvalues": [
         0.6015613078177949,
-        0.6063649161064457,
-        0.6634693258127164
+        0.6063649161064453,
+        0.6634693258127158
       ]
     }
   },
@@ -134,7 +134,7 @@
       "deltaC_13": 1.4970157110388502e-06,
       "deltaC_23": 0.00011530365904180093,
       "max_abs_offdiagonal_deltaC": 0.00011530365904180093,
-      "min_symplectic_eigenvalue": 0.6037073714126748,
+      "min_symplectic_eigenvalue": 0.6037073714126737,
       "deltaC": [
         [
           0.0015448185770978728,
@@ -158,7 +158,7 @@
       "deltaC_13": 8.640705452275105e-05,
       "deltaC_23": 0.00011452844115523303,
       "max_abs_offdiagonal_deltaC": 0.00011452844115523303,
-      "min_symplectic_eigenvalue": 0.6015613678680642,
+      "min_symplectic_eigenvalue": 0.6015613678680652,
       "deltaC": [
         [
           0.0015265781154943925,
@@ -182,7 +182,7 @@
       "deltaC_13": 1.4969424553079418e-06,
       "deltaC_23": 0.00011529769112532742,
       "max_abs_offdiagonal_deltaC": 0.00011529769112532742,
-      "min_symplectic_eigenvalue": 0.6037072647136043,
+      "min_symplectic_eigenvalue": 0.603707264713605,
       "deltaC": [
         [
           0.0015447803543215954,
@@ -206,7 +206,7 @@
       "deltaC_13": 8.640255475835662e-05,
       "deltaC_23": 0.00011452251696146554,
       "max_abs_offdiagonal_deltaC": 0.00011452251696146554,
-      "min_symplectic_eigenvalue": 0.6015613079105904,
+      "min_symplectic_eigenvalue": 0.6015613079105905,
       "deltaC": [
         [
           0.001526540828666323,
@@ -564,5 +564,5 @@
       "ratio_to_s2": 0.00011529767266098973
     }
   ],
-  "runtime_seconds": 0.5258298999979161
+  "runtime_seconds": 0.7405371000058949
 }

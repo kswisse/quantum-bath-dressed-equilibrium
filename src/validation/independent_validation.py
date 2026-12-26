@@ -16,21 +16,75 @@ All calculations use hbar = 1, k_B = 1, unit masses.
 from __future__ import annotations
 
 import json
+import os
 import sys
+import threading
 import time
 from pathlib import Path
 from datetime import datetime, timezone
-
-import numpy as np
-from numpy.polynomial.legendre import leggauss
-from numpy.polynomial.laguerre import laggauss
-from scipy.linalg import eigh, expm
-from scipy.special import sici
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[2]
 SIM_DIR = PACKAGE_ROOT / "src" / "simulation"
 if str(SIM_DIR) not in sys.path:
     sys.path.insert(0, str(SIM_DIR))
+
+VALIDATION_TIMEOUT_SECONDS = 60
+GIB = 1024 ** 3
+MIN_FREE_RAM_GIB = 8.0
+_SAFETY_WATCHDOG = None
+
+
+def _safety_preflight() -> int:
+    """Apply the conservative policy before NumPy/SciPy are imported.
+
+    Uses only standard-library helpers.  Returns 0 on success, or an exit code
+    (4: priority, 5: RAM, 124: timeout) on failure.
+    """
+    global _SAFETY_WATCHDOG
+    from resource_guard import detect_resources, set_below_normal_priority
+    from safe_env import apply_safe_environment
+
+    if not set_below_normal_priority():
+        print("REFUSED: could not lower process priority to below-normal.", file=sys.stderr)
+        return 4
+    resources = detect_resources(PACKAGE_ROOT)
+    if resources.available_ram_bytes is None:
+        print("REFUSED: available physical RAM could not be measured.", file=sys.stderr)
+        return 5
+    available_gib = resources.available_ram_bytes / GIB
+    if available_gib < MIN_FREE_RAM_GIB:
+        print(
+            f"REFUSED: only {available_gib:.2f} GiB RAM available (< {MIN_FREE_RAM_GIB} GiB).",
+            file=sys.stderr,
+        )
+        return 5
+    apply_safe_environment()
+
+    def _expire():
+        print(
+            f"TIMEOUT: validation exceeded {VALIDATION_TIMEOUT_SECONDS} s safety limit.",
+            file=sys.stderr,
+            flush=True,
+        )
+        os._exit(124)
+
+    timer = threading.Timer(VALIDATION_TIMEOUT_SECONDS, _expire)
+    timer.daemon = True
+    timer.start()
+    _SAFETY_WATCHDOG = timer
+    return 0
+
+
+if __name__ == "__main__":
+    _preflight_rc = _safety_preflight()
+    if _preflight_rc != 0:
+        raise SystemExit(_preflight_rc)
+
+import numpy as np  # noqa: E402
+from numpy.polynomial.legendre import leggauss  # noqa: E402
+from numpy.polynomial.laguerre import laggauss  # noqa: E402
+from scipy.linalg import eigh, expm  # noqa: E402
+from scipy.special import sici  # noqa: E402
 
 from standalone_solver import (  # noqa: E402
     full_stiffness,
@@ -76,18 +130,53 @@ def covariance_from_stiffness(K: np.ndarray, beta: float):
     return (U * q) @ U.T, (U * p) @ U.T, w
 
 
-def symplectic_eigenvalues_independent(Q, P):
-    """Symplectic eigenvalues via eigenvalues of i*Omega*Sigma (no sqrt trick)."""
-    # Sigma = diag(Q, P); Omega = [[0, I], [-I, 0]]
-    # Eigenvalues of i*Omega*Sigma come in pairs +/- nu.
+def symplectic_eigenvalues_independent(Q, P, imag_tol=1e-10, real_tol=1e-10):
+    """Symplectic eigenvalues via eigenvalues of i*Omega*Sigma (no sqrt trick).
+
+    For an n-mode covariance Sigma = diag(Q, P), the eigenvalues of
+    i*Omega*Sigma occur in pairs (+nu, -nu) with real positive nu.  This
+    routine verifies that the imaginary residuals are below
+    ``imag_tol * max(1, max|eigenvalue|)``, extracts all positive real
+    eigenvalues by value (never by array position), verifies that there are
+    exactly n positive and n negative eigenvalues, and returns the positive
+    eigenvalues sorted in ascending order.  It raises ValueError if the
+    spectrum violates these expectations.
+    """
+    Q = np.asarray(Q, dtype=float)
+    P = np.asarray(P, dtype=float)
+    if Q.ndim != 2 or Q.shape[0] != Q.shape[1]:
+        raise ValueError("Q must be a square matrix")
+    if P.shape != Q.shape:
+        raise ValueError("P must have the same square shape as Q")
     n = Q.shape[0]
     Sigma = np.block([[Q, np.zeros((n, n))], [np.zeros((n, n)), P]])
     Omega = np.block([[np.zeros((n, n)), np.eye(n)], [-np.eye(n), np.zeros((n, n))]])
     M = 1j * Omega @ Sigma
     ev = np.linalg.eigvals(M)
-    vals = np.sort(np.real(ev[np.real(ev) > 0]))
-    # For a physical state they are real positive; return sorted positive real.
-    return np.sort(np.abs(np.real(ev))[::2])
+    if ev.shape != (2 * n,):
+        raise ValueError(f"expected {2 * n} eigenvalues, got {ev.shape}")
+    scale = max(1.0, float(np.max(np.abs(ev))))
+    imag_residual = float(np.max(np.abs(np.imag(ev))))
+    if imag_residual > imag_tol * scale:
+        raise ValueError(
+            f"spectrum of i*Omega*Sigma has non-negligible imaginary residual "
+            f"{imag_residual:.3e} (tolerance {imag_tol * scale:.3e})"
+        )
+    real = np.real(ev)
+    positive = real[real > real_tol * scale]
+    negative = real[real < -real_tol * scale]
+    if positive.size + negative.size != ev.size:
+        raise ValueError(
+            "spectrum contains eigenvalues too close to zero: "
+            f"min|real(ev)|={float(np.min(np.abs(real))):.3e}"
+        )
+    if positive.size != n or negative.size != n:
+        raise ValueError(
+            f"expected exactly {n} positive and {n} negative symplectic "
+            f"eigenvalues for {n} modes; got {positive.size} positive and "
+            f"{negative.size} negative"
+        )
+    return np.sort(positive)
 
 
 def local_C_independent(Q, P, omega_ref=1.0):
@@ -415,13 +504,17 @@ def run_all():
 
 
 def main() -> int:
-    out = run_all()
-    out_dir = PACKAGE_ROOT / "data" / "processed"
-    out_dir.mkdir(parents=True, exist_ok=True)
-    path = out_dir / "independent_validation.json"
-    path.write_text(json.dumps(out, indent=2), encoding="utf-8")
-    print(f"Independent validation written to {path} ({out['runtime_seconds']:.2f} s)")
-    return 0
+    try:
+        out = run_all()
+        out_dir = PACKAGE_ROOT / "data" / "processed"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        path = out_dir / "independent_validation.json"
+        path.write_text(json.dumps(out, indent=2), encoding="utf-8")
+        print(f"Independent validation written to {path} ({out['runtime_seconds']:.2f} s)")
+        return 0
+    finally:
+        if _SAFETY_WATCHDOG is not None:
+            _SAFETY_WATCHDOG.cancel()
 
 
 if __name__ == "__main__":

@@ -18,9 +18,35 @@ implementation of the same equations, used to validate against the archived
 """
 from __future__ import annotations
 
+import math
+
 import numpy as np
 from numpy.polynomial.legendre import leggauss
 from scipy.linalg import eigh
+
+from resource_guard import MAX_BATH_MODES_PER_RESERVOIR, validate_case_spec
+
+
+def _require_bath_modes(n_bath) -> int:
+    """Reject non-integer, boolean, and out-of-range bath-mode counts."""
+    if type(n_bath) is not int:
+        raise ValueError(
+            f"bath_modes must be an integer, not {type(n_bath).__name__}: {n_bath!r}"
+        )
+    if n_bath < 1 or n_bath > MAX_BATH_MODES_PER_RESERVOIR:
+        raise ValueError(
+            f"bath_modes must be between 1 and {MAX_BATH_MODES_PER_RESERVOIR}; got {n_bath}"
+        )
+    return n_bath
+
+
+def _finite_positive(value, name: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{name} must be a finite number; got {value!r}")
+    result = float(value)
+    if not math.isfinite(result) or result <= 0.0:
+        raise ValueError(f"{name} must be finite and positive; got {value!r}")
+    return result
 
 
 def adjacency_laplacian(topology: str) -> np.ndarray:
@@ -41,15 +67,24 @@ def adjacency_laplacian(topology: str) -> np.ndarray:
 def system_stiffness(topology: str, omega0: float = 1.0, spring: float = 0.15,
                      onsite_detuning=(0.0, 0.0, 0.0)) -> np.ndarray:
     """Bare three-site stiffness matrix K_sys."""
-    detuning = np.asarray(onsite_detuning, dtype=float)
-    if detuning.shape != (3,):
+    omega0 = _finite_positive(omega0, "omega0")
+    if (
+        isinstance(spring, bool)
+        or not isinstance(spring, (int, float))
+        or not math.isfinite(float(spring))
+        or float(spring) < 0.0
+    ):
+        raise ValueError(f"spring must be finite and nonnegative; got {spring!r}")
+    if not isinstance(onsite_detuning, (list, tuple)) or len(onsite_detuning) != 3:
         raise ValueError("onsite_detuning must contain exactly three values")
+    for value in onsite_detuning:
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(float(value)):
+            raise ValueError(f"onsite_detuning values must be finite; got {value!r}")
+    detuning = np.asarray(onsite_detuning, dtype=float)
     frequencies = omega0 + detuning
     if np.any(frequencies <= 0.0):
         raise ValueError("all bare oscillator frequencies must be positive")
-    if spring < 0.0:
-        raise ValueError("spring must be nonnegative")
-    return np.diag(frequencies ** 2) + spring * adjacency_laplacian(topology)
+    return np.diag(frequencies ** 2) + float(spring) * adjacency_laplacian(topology)
 
 
 def ohmic_exp_quadrature(eta: float, cutoff: float, n_bath: int, nu_max: float):
@@ -57,8 +92,11 @@ def ohmic_exp_quadrature(eta: float, cutoff: float, n_bath: int, nu_max: float):
 
     Returns nodes nu, couplings c = sqrt(c2), and c2 = (2/pi) J(nu) nu w.
     """
-    if eta < 0.0 or cutoff <= 0.0 or n_bath < 1 or nu_max <= 0.0:
-        raise ValueError("invalid bath discretization parameters")
+    n_bath = _require_bath_modes(n_bath)
+    if isinstance(eta, bool) or not isinstance(eta, (int, float)) or not math.isfinite(float(eta)) or float(eta) < 0.0:
+        raise ValueError(f"eta must be finite and nonnegative; got {eta!r}")
+    cutoff = _finite_positive(cutoff, "cutoff")
+    nu_max = _finite_positive(nu_max, "nu_max")
     nodes, weights = leggauss(n_bath)
     nu = 0.5 * nu_max * (nodes + 1.0)
     quadrature_weights = 0.5 * nu_max * weights
@@ -71,9 +109,20 @@ def full_stiffness(topology="chain", eta=(0.01, 0.04, 0.08), omega0=1.0,
                    spring=0.15, cutoff=6.0, n_bath=32, nu_max=60.0,
                    onsite_detuning=(0.0, 0.0, 0.0)):
     """Build K_sys, the full system-plus-bath stiffness K, and counterterms."""
+    # Validate everything before any full-matrix allocation.
+    n_bath = _require_bath_modes(n_bath)
+    validate_case_spec({
+        "topology": topology,
+        "bath_modes": n_bath,
+        "beta": 1.0,
+        "eta": eta,
+        "omega0": omega0,
+        "spring": spring,
+        "cutoff": cutoff,
+        "nu_max": nu_max,
+        "onsite_detuning": onsite_detuning,
+    })
     couplings = np.asarray(eta, dtype=float)
-    if couplings.shape != (3,) or np.any(couplings < 0.0):
-        raise ValueError("eta must contain three nonnegative bath couplings")
     Ksys = system_stiffness(topology, omega0, spring, onsite_detuning)
     dim = 3 + 3 * n_bath
     K = np.zeros((dim, dim), dtype=float)
@@ -98,8 +147,8 @@ def full_stiffness(topology="chain", eta=(0.01, 0.04, 0.08), omega0=1.0,
 
 def equilibrium_covariance(K: np.ndarray, beta: float):
     """Return equilibrium Gaussian (Q, P) covariances and normal frequencies."""
-    if beta <= 0.0:
-        raise ValueError("beta must be positive")
+    if isinstance(beta, bool) or not isinstance(beta, (int, float)) or not math.isfinite(float(beta)) or float(beta) <= 0.0:
+        raise ValueError(f"beta must be finite and positive; got {beta!r}")
     eigenvalues, eigenvectors = eigh(K, check_finite=True, driver="evd")
     if eigenvalues[0] <= 0.0:
         raise ValueError(
