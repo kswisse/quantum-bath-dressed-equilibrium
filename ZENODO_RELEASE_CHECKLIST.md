@@ -39,16 +39,18 @@
 
 ## C. Reproducibility gates
 
-- [ ] Clean public clone has no parent Q-Box dependency.
-- [ ] Project-local virtual environment installs only from `environment/requirements-lock.txt`.
-- [ ] Package tests pass in the clean clone.
-- [ ] 32-mode baseline matches archived baseline within the documented tolerance.
-- [ ] Independent validation remains consistent.
-- [ ] Primary result tables and figures regenerate from archived raw data.
-- [ ] SHA-256 checksums verify on the pristine clone.
-- [ ] No private paths, credentials, secrets, caches, or local-only files are present.
+Verified in an isolated clone of the release-hardening branch (commit `e1bbdad3ad9fe70d77386f0d74f2057db6df1ac9`) on Windows 11 with Python 3.12.10 and a new repository-local virtual environment:
 
-The unchecked gates must be completed on the release-hardening branch before any upload.
+- [x] Clean clone has no parent Q-Box dependency (no `qbox` directory or module).
+- [x] Project-local virtual environment installs only from `environment/requirements-lock.txt`.
+- [x] Package tests pass in the clean clone (9/9 tests).
+- [x] 32-mode baseline matches archived baseline exactly (`max_abs_diff = 0.0` on 12/12 observables).
+- [x] Independent validation remains consistent (numerical arrays identical; only `created_utc` and `runtime_seconds` change).
+- [x] Primary result tables and figures regenerate from archived raw data (byte-identical results and figures; baseline report identical).
+- [x] SHA-256 checksums verify on the pristine clone (164 entries; `CHECKSUMS_OK`). After validation rerun, only `data/processed/independent_validation.json` changes because of timestamp/runtime fields.
+- [x] No private paths, credentials, secrets, caches, or local-only files are present.
+
+The final public-clone verification is recorded in the local release-hardening report (kept outside the repository). No Zenodo upload has been made.
 
 ## D. Licensing gate
 
