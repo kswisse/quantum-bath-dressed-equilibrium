@@ -5,7 +5,7 @@
 **Branch:** `release-hardening`  
 **Pull request:** #1 → `main` (OPEN, not merged)  
 **Previous HEAD:** `cf56c56478f7c9e7ed8d5b4a27d3627458098659`  
-**Final tested commit SHA (cross-process hardening):** recorded in Section 9 and in the PR #1 description after the branch push.  
+**Final tested commit SHA (cross-process hardening):** `72f02d62c0cd410695699480b6c6532ba3c0459c` (fresh public-clone acceptance tested; see Section 9).  
 **Verified platform:** Windows 11 64-bit, Python 3.12.10. POSIX is implemented but untested.
 
 No merge was performed. No Zenodo upload, DOI, release, tag, or license was created.
@@ -169,11 +169,22 @@ Refusal before NumPy/SciPy import is enforced in the tests by an import guard in
 ## 9. Final tested commit
 
 ```text
-Previous commit: cf56c56478f7c9e7ed8d5b4a27d3627458098659
-Cross-process hardening commit and fresh-clone acceptance result:
-  recorded in the PR #1 description and in the follow-up documentation update
-  after the push (see ZENODO_RELEASE_CHECKLIST.md section C).
+Cross-process hardening commit (fresh public-clone acceptance tested):
+  72f02d62c0cd410695699480b6c6532ba3c0459c
+Previous audit commit:
+  cf56c56478f7c9e7ed8d5b4a27d3627458098659
 ```
+
+### Fresh public-clone acceptance test at `72f02d6`
+
+- Cloned the public `release-hardening` branch of https://github.com/kswisse/quantum-bath-dressed-equilibrium into a fresh temporary directory. No parent Q-Box directory exists in that location; the clone directory is the only child of the temporary directory.
+- Created a new repository-local `.venv` and installed only from `environment/requirements-lock.txt` (pip install succeeded; no global install).
+- Guarded preflight observed `20.19 GiB` available RAM, two threads, GPU disabled, below-normal priority, and a free process lock.
+- **Package tests:** `25/25` passed (`OK`, runtime `1.600 s`), including the 32-mode baseline reproduction (`max_abs_diff = 0.0`, 12/12) and all cross-process lock tests.
+- **Independent validation:** exit 0, runtime `0.75 s`; the only changes to `data/processed/independent_validation.json` were `created_utc` and `runtime_seconds`; numerical arrays were identical.
+- **Checksums:** `CHECKSUMS_OK` before validation (165 entries) and `CHECKSUMS_OK` again after restoring the regenerated JSON.
+- **Process lock file:** `.runtime/numerical_job.lock` exists after tests and is ignored by Git (`git status` clean).
+- A documentation-only follow-up commit on top of `72f02d6` records this result and updates checksums; code and tests are unchanged from `72f02d6`.
 
 Branch `release-hardening`, pushed to origin; PR #1 remains OPEN and unmerged.
 

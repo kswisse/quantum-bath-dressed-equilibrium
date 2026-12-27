@@ -54,9 +54,9 @@ These logs apply only to those historical commits. They do not cover the technic
 - [x] Safety-boundary tests pass: 128 accepted; 129 rejected before allocation; invalid types and parameters rejected; low RAM and priority failures refused; in-process one-worker lock; 60 s timeout active; no GPU; thread limits applied before NumPy import.
 - [x] Cross-process exclusive lock tests pass on Windows 11: a second process is refused immediately; a normal exit and an abnormal exit both release the OS lock; the lock file remains present and unlocked; direct worker and independent validation invocations refuse with exit code 7 and do not import NumPy/SciPy when another process holds the lock.
 - [x] SHA-256 checksums regenerated and verified on the working tree.
-- [ ] Fresh clean-clone installation and acceptance test at the final cross-process-lock commit is recorded after the branch push in the PR and in `FINAL_TECHNICAL_AUDIT_REPORT.md`.
+- [x] Fresh public-clone installation and acceptance test at commit `72f02d62c0cd410695699480b6c6532ba3c0459c` (2026-12-27): no parent Q-Box directory; new repository-local `.venv`; install only from `environment/requirements-lock.txt`; 25/25 package tests passed (including 32-mode baseline `max_abs_diff = 0.0` and all cross-process lock tests); independent validation exit 0 with identical numerical arrays (only `created_utc` and `runtime_seconds` changed); 165 checksums verified (`CHECKSUMS_OK`); `.runtime/numerical_job.lock` present and ignored.
 
-The technical-audit and cross-process-lock verification is recorded in `FINAL_TECHNICAL_AUDIT_REPORT.md` (now inside the repository). No Zenodo upload has been made.
+The technical-audit and cross-process-lock verification is recorded in `FINAL_TECHNICAL_AUDIT_REPORT.md` (inside the repository). No Zenodo upload has been made.
 
 ## D. Licensing gate
 
