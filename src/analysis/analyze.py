@@ -14,9 +14,6 @@ from pathlib import Path
 import numpy as np
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[2]
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
 
 import matplotlib
 matplotlib.use("Agg")
@@ -74,7 +71,7 @@ def baseline_reproduction(load):
         "absolute": 1e-12, "relative": 1e-9,
         "criterion": "max(abs(new-old)) <= abs_tol + rel_tol*abs(old)",
     }}
-    orig_path = PROJECT_ROOT / "runs" / "run20261226003449633600" / "summary.json"
+    orig_path = PACKAGE_ROOT / "data" / "reference" / "archived_baseline_summary.json"
     orig = json.loads(orig_path.read_text(encoding="utf-8"))
     orig_rows = {r["topology"]: r for r in orig["results"]}
     checks = []
@@ -103,7 +100,7 @@ def baseline_reproduction(load):
     out["comparison_table"] = checks
     out["all_passed"] = all(c["passed"] for c in checks)
     out["max_abs_diff"] = max(c["abs_diff"] for c in checks)
-    out["original_source"] = str(orig_path.relative_to(PROJECT_ROOT))
+    out["original_source"] = str(orig_path.relative_to(PACKAGE_ROOT)).replace("\\", "/")
     RESULTS.mkdir(parents=True, exist_ok=True)
     (RESULTS / "baseline_reproduction.json").write_text(json.dumps(out, indent=2), encoding="utf-8")
     return out

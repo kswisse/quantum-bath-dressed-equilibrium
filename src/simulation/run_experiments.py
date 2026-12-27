@@ -5,7 +5,12 @@ Runs one case at a time in a fresh worker process, each with:
   - 2-thread numerical library cap (environment),
   - GPU disabled (CUDA_VISIBLE_DEVICES=""),
   - 60 s timeout (parent subprocess timeout),
-  - >= 8 GiB available physical RAM preflight before every case.
+  - >= 8 GiB available physical RAM preflight before every case,
+  - one active numerical job across all processes (the worker itself takes a
+    non-blocking process-wide exclusive OS lock before any numerical work).
+
+The module-level ``threading.Lock`` below is only an in-process thread guard
+for this orchestrator process.  It is not the cross-process safety mechanism.
 """
 from __future__ import annotations
 
@@ -13,20 +18,50 @@ import json
 import os
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 from datetime import datetime, timezone
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[2]
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
+SIM_DIR = Path(__file__).resolve().parent
+if str(SIM_DIR) not in sys.path:
+    sys.path.insert(0, str(SIM_DIR))
 
-from qbox.core.resource_guard import detect_resources  # noqa: E402
+from resource_guard import detect_resources  # noqa: E402
 
 GIB = 1024 ** 3
 MIN_FREE_RAM_GIB = 8.0
 TIMEOUT_SECONDS = 60
+_WORKER_LOCK = threading.Lock()
+
+
+def run_single_worker(python, worker, spec_path, out_path, log_path, env):
+    """Run exactly one worker subprocess with the fixed 60 s timeout.
+
+    The non-blocking ``threading.Lock`` stops concurrent worker launch from
+    threads in this process.  Cross-process exclusion is enforced inside the
+    worker by the shared OS-level lock (see ``resource_guard.ProcessLock``).
+    Returns (returncode, status), where status is 'ok', 'failed', or 'timeout'.
+    """
+    if not _WORKER_LOCK.acquire(blocking=False):
+        raise RuntimeError("another worker is already running; only one worker at a time is allowed")
+    try:
+        try:
+            proc = subprocess.run(
+                [python, str(worker), str(spec_path), str(out_path)],
+                cwd=str(PACKAGE_ROOT), env=env, text=True,
+                capture_output=True, timeout=TIMEOUT_SECONDS, check=False,
+            )
+        except subprocess.TimeoutExpired:
+            log_path.write_text("TIMEOUT: case exceeded 60 s safety limit.\n", encoding="utf-8")
+            return None, "timeout"
+        log_path.write_text(
+            f"STDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}\n", encoding="utf-8"
+        )
+        return proc.returncode, ("ok" if proc.returncode == 0 else "failed")
+    finally:
+        _WORKER_LOCK.release()
 
 BASE = dict(
     topology="chain", bath_modes=96, beta=2.0,
@@ -136,14 +171,14 @@ def main() -> int:
         env[key] = "2"
     env["CUDA_VISIBLE_DEVICES"] = ""
     env["PYTHONNOUSERSITE"] = "1"
-    env["PYTHONPATH"] = str(PROJECT_ROOT) + os.pathsep + env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = str(PACKAGE_ROOT) + os.pathsep + env.get("PYTHONPATH", "")
 
     worker = PACKAGE_ROOT / "src" / "simulation" / "worker_case.py"
     python = sys.executable
 
     for idx, (name, group, spec) in enumerate(unique, start=1):
         # Resource preflight before every case.
-        res = detect_resources(PROJECT_ROOT)
+        res = detect_resources(PACKAGE_ROOT)
         avail_gib = None if res.available_ram_bytes is None else res.available_ram_bytes / GIB
         if avail_gib is None or avail_gib < MIN_FREE_RAM_GIB:
             print(f"[ABORT] RAM preflight failed before {name}: available={avail_gib} GiB")
@@ -153,23 +188,9 @@ def main() -> int:
         log_path = log_dir / f"{name}.log"
         spec_path.write_text(json.dumps(spec, indent=2), encoding="utf-8")
         t0 = time.perf_counter()
-        status = "ok"
-        returncode = None
-        try:
-            proc = subprocess.run(
-                [python, str(worker), str(spec_path), str(out_path)],
-                cwd=str(PROJECT_ROOT), env=env, text=True,
-                capture_output=True, timeout=TIMEOUT_SECONDS, check=False,
-            )
-            returncode = proc.returncode
-            log_path.write_text(
-                f"STDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}\n", encoding="utf-8"
-            )
-            if proc.returncode != 0:
-                status = "failed"
-        except subprocess.TimeoutExpired:
-            status = "timeout"
-            log_path.write_text("TIMEOUT: case exceeded 60 s safety limit.\n", encoding="utf-8")
+        returncode, status = run_single_worker(
+            python, worker, spec_path, out_path, log_path, env
+        )
         wall = time.perf_counter() - t0
         entry = {
             "name": name, "group": group, "spec": spec,

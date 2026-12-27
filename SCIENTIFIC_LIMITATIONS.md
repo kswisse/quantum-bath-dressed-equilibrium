@@ -1,8 +1,8 @@
 # Scientific Limitations
 
-**Package:** QBOX_QUANTUM_RESEARCH 1.0.0
+**Package:** QBOX_QUANTUM_RESEARCH 1.0.0 (release-hardening revision)
 **Author:** Nguyen Dinh Trong Khang
-**Date:** 2026-12-26
+**Date:** 2026-12-26; release-hardening note 2026-12-27
 
 This document lists what the present study does **not** establish. It is a companion to the Limitations section of the manuscript.
 
@@ -43,6 +43,7 @@ This document lists what the present study does **not** establish. It is a compa
 - The counterterm differs from its infinite-cutoff analytic value `(2/pi) eta cutoff` by `4.54e-5` relative for every `n_b`, because the quadrature stops at `nu_max = 60` (`exp(-10) = 4.54e-5`). This is a fixed truncation of the model, not a quadrature error that vanishes with `n_b`. It is common to all cases and does not affect the reported convergence trends, but it is a systematic model offset.
 - The continuum Matsubara benchmark itself uses a finite number of terms plus an asymptotic tail; the residual difference between finite-bath and continuum results at `n_b = 128` is about `4.3e-11` absolute in `max|deltaC_ij|` and `2.0e-8` in `nu_min`. This is interpreted as a numerical method error floor of order `1e-10` for the tested parameters.
 - The Gauss-Laguerre cross-check uses the same physical Hamiltonian and spectral density but different nodes/weights and an unbounded integration domain; agreement at `n_b = 128` is at the `1e-10` absolute level. It is not a fully independent physical model.
+- The independent validation extracts symplectic eigenvalues from `i Omega Sigma` by value, with imaginary-residual and mode-count checks, and cross-checks all three eigenvalues against the canonical `sqrt(Q) P sqrt(Q)` method. The reported minimum symplectic eigenvalues are unchanged by this correction.
 - The Fock-space benchmark is a two-oscillator, no-bath truncation with `N = 8` states per mode (dimension 64). It checks covariance conventions at the `1e-6` level, not the many-body bath physics.
 - The high-temperature analytic expression is a leading-order `O(beta)` expansion for the covariance shift relative to the classical covariance. Its relative error at `beta = 0.01` is about `2.3e-5`; higher-order terms are not derived or checked here.
 - There is no statistical or Monte Carlo error; all results are deterministic. The only errors are floating-point roundoff, quadrature/discretization error, truncation of `nu_max`, and truncation of the continuum Matsubara sum.
@@ -50,7 +51,7 @@ This document lists what the present study does **not** establish. It is a compa
 ## 6. Novelty and literature
 
 - The physical effect of bath-induced equilibrium correlations and bath-mediated interactions in coupled harmonic systems is **not new**. Yeo and Shim (Phys. Rev. E 111, 024116, 2025) give an exact nonperturbative derivation of mean-force Gibbs-state covariances for coupled harmonic systems with multiple thermal baths and identify boundary skin-effect decay. Du, Wang, and Ma (Phys. Rev. E 111, 024139, 2025) treat finite-bath mean-force descriptions. Hilt, Thomas, and Lutz (2011), Campisi, Talkner, and Hanggi (2009), Rivas (2020), Timofeev and Trushechkin (2022), and Burke, Nakerst, and Haque (2024) establish the Hamiltonian-of-mean-force framework and its expansions.
-- This work does **not** claim priority for the underlying effect, a new exact analytic solution, or a new thermodynamic identity. Its contribution is a finite-bath discretization convergence audit, a fair normalization comparison of two three-site topologies, an independent benchmark set, a clarified stability diagnostic, and a reproducible release.
+- This work does **not** claim priority for the underlying effect, a new exact analytic solution, or a new thermodynamic identity. Its contribution is a finite-bath discretization convergence audit, a fair normalization comparison of two three-site topologies, an independent benchmark set, a clarified stability diagnostic, a standalone implementation, and a reproducible release.
 - The literature review is a targeted audit of 31 references, not a systematic PRISMA-style review. Metadata (authors, title, year, venue, volume, pages/article, DOI) were verified on 2026-12-25 via Crossref and OpenAlex. Full texts were not systematically re-derived; statements about their content rely on titles/abstracts and standard knowledge of the field. Some relevant papers may have been missed.
 - The manuscript labels benchmark expansions as established or standard where applicable. Any forward-looking statement in the Discussion/Conclusion is identified as a suggestion for future work, not as a result.
 
@@ -63,5 +64,6 @@ This document lists what the present study does **not** establish. It is a compa
 
 ## 8. Hardware and process scope
 
-- The safety envelope was Windows 11, CPU-only, 2 threads, below-normal priority, 60 s timeout per case, and at least 8 GiB free RAM. The study does not assess performance on other hardware, nor does it test stress, thermal, or long-duration behavior.
+- The safety envelope was Windows 11, CPU-only, 2 threads, below-normal priority, 60 s timeout per case (orchestrator timeout plus worker self-timeout), at least 8 GiB free RAM, one numerical job at a time, and at most 128 bath modes per reservoir. The 128-mode cap and input validation are enforced by the worker and solver before NumPy/SciPy import or stiffness-matrix allocation, and the independent validation script applies the same preflight. In-process thread synchronization (`threading.Lock` in the orchestrator) is separate from the cross-process exclusive lock: worker and independent validation entry points take a non-blocking OS-level file lock on `.runtime/numerical_job.lock` (Windows `msvcrt` byte-range lock; POSIX `fcntl.flock`) and refuse with exit code 7 if another process owns it. Only Windows 11 was tested; the POSIX lock path was not tested. File locks cannot stop a process that deliberately bypasses the package entry points, and they do not limit other unrelated programs on the computer. The study does not assess performance on other hardware, nor does it test stress, thermal, or long-duration behavior.
 - The "no GPU" choice is part of the protocol; the calculation is small enough that GPU acceleration is unnecessary for the stated scope.
+- The repository contains a clean standalone solver and an archived baseline reference. It does not include or depend on the original Q-Box V1 application. The standalone solver reproduces all 12 archived 32-mode comparison observables with zero absolute difference under the documented tolerance.

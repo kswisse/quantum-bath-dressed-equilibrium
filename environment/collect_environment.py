@@ -9,14 +9,18 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-PROJECT_ROOT = HERE.parents[1]
-VENV_PY = PROJECT_ROOT / ".venv" / "Scripts" / "python.exe"
+PACKAGE_ROOT = HERE.parents[0]
+VENV_CANDIDATES = (
+    PACKAGE_ROOT / ".venv" / "Scripts" / "python.exe",
+    PACKAGE_ROOT / ".venv" / "bin" / "python",
+)
+VENV_PY = next((p for p in VENV_CANDIDATES if p.exists()), None)
 
 
 def main():
-    py = str(VENV_PY) if VENV_PY.exists() else sys.executable
+    py = str(VENV_PY) if VENV_PY is not None else sys.executable
     try:
-        py_label = str(Path(py).resolve().relative_to(PROJECT_ROOT.resolve()))
+        py_label = str(Path(py).resolve().relative_to(PACKAGE_ROOT.resolve())).replace("\\", "/")
     except ValueError:
         py_label = Path(py).name
     freeze = subprocess.run([py, "-m", "pip", "freeze"], capture_output=True, text=True, check=True).stdout
@@ -66,7 +70,7 @@ def main():
             "one_simulation_process_at_a_time": True,
             "gpu_used": False,
         },
-        "note": "The 8 GiB RAM threshold and 2-thread/60 s limits were enforced by the new research runner; the original Q-Box config.json remains unchanged at 4 GiB.",
+        "note": "The 8 GiB RAM threshold, 2-thread cap, 60 s timeout, CPU-only policy, one-worker policy, 128-mode cap, and cross-process exclusive numerical-job lock are enforced by the standalone research runner, worker, validation entry point and solver.",
     }
     (HERE / "environment_info.json").write_text(json.dumps(info, indent=2), encoding="utf-8")
     print("Wrote requirements-lock.txt and environment_info.json")

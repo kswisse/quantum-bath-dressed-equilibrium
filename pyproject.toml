@@ -1,0 +1,19 @@
+[project]
+name = "quantum-bath-dressed-equilibrium"
+version = "1.0.0"
+description = "Reproducible computational study of bath-dressed equilibrium correlations in three-site harmonic oscillator networks, including Gaussian covariance simulations, numerical validation, and topology comparisons."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+authors = [{ name = "Nguyen Dinh Trong Khang" }]
+dependencies = [
+    "numpy==2.5.5",
+    "scipy==1.18.1",
+    "matplotlib==3.11.2",
+    "pillow==13.0.0",
+    "python-docx==1.2.0",
+    "reportlab==5.2.0",
+]
+
+# License is intentionally not declared here. See LICENSE_DECISION_BRIEF.md.
+# The author must choose software and research-material licenses before a
+# LICENSE file is added.
