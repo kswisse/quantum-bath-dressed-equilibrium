@@ -2,7 +2,8 @@
 
 **Author:** Nguyen Dinh Trong Khang
 **Release:** 1.0.0 (2026-12-26; release-hardening revision)
-**Peer review status:** This research has not undergone peer review.
+**Peer review status:** This research has not undergone peer review.  
+**Hardware-safety update (2026-12-27):** Numerical entry points now share a non-blocking cross-process exclusive OS lock, so two independent Python processes cannot run numerical jobs at the same time. Verified on Windows 11 only.
 **Research question:** How do oscillator-network topology (chain vs triangle) and asymmetric bath coupling change bath-dressed equilibrium correlations in finite three-site harmonic networks, and which differences survive bath-discretization convergence and fair coupling normalization?
 
 This repository is the self-contained research release package from the Q-Box project. It contains a standalone implementation of the finite-bath Gaussian equilibrium solver, the experiment and safety code, raw and processed data, result tables, figures, independent validation benchmarks, verified literature matrix, tests, and the manuscript in DOCX and PDF.
@@ -47,7 +48,7 @@ H = (1/2) p^T p + (1/2) q^T K_sys q
 - **Fock benchmark:** two coupled oscillators with **no bath**, truncated at `N = 8` states per mode (dimension 64); checks covariance conventions at the `1e-5` level, not finite-bath or three-site Fock physics.
 - **Analytic limits:** high-temperature expansion, zero-coupling limit, bath-swap symmetry, and weak-coupling scaling.
 - **Internal case checks:** 11 checks per case, including positive stiffness, Schur-complement equality, finite and symmetric covariances, positive `Q` and `P`, symplectic floor, real `deltaC`, and nonnegative counterterms. All 36 archived cases pass all 396 checks.
-- **Package tests:** 20 unit tests cover local solver presence, internal checks, symplectic floor and extraction cross-checks, counterterm tail, zero coupling, bath-swap symmetry, exact 32-mode baseline reproduction, result tables and validation, figures, and safety boundaries (128-mode cap, invalid inputs, RAM and priority refusals, one-worker lock, 60 s timeout, no GPU, and thread limits before NumPy import).
+- **Package tests:** 25 unit tests cover local solver presence, internal checks, symplectic floor and extraction cross-checks, counterterm tail, zero coupling, bath-swap symmetry, exact 32-mode baseline reproduction, result tables and validation, figures, and safety boundaries (128-mode cap, invalid inputs, RAM and priority refusals, in-process worker lock, cross-process exclusive lock for workers and independent validation, refusal before NumPy/SciPy import, 60 s timeout, no GPU, and thread limits before NumPy import).
 
 ## Scope and limitations
 
@@ -79,6 +80,7 @@ quantum-bath-dressed-equilibrium/   # repository root
   ZENODO_RELEASE_CHECKLIST.md
   ZENODO_METADATA_DRAFT.md
   FINAL_QA_REPORT.md          # historical QA report for release 1.0.0
+  FINAL_TECHNICAL_AUDIT_REPORT.md  # technical audit and cross-process lock record
   provenance_matrix.csv
   manuscript/
     build_manuscript.py       # builds the DOCX and PDF from package results
@@ -212,7 +214,10 @@ The full grid run is optional. The tests and baseline comparison are the smalles
 - Maximum 2 numerical threads (`OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS` and related variables set to `2`).
 - Below-normal process priority set inside each worker before NumPy is imported; the independent validation script applies the same preflight.
 - At least 8.0 GiB available physical RAM checked before every case and before independent validation (observed range for the archived run: 18.99-19.03 GiB).
-- One simulation worker process at a time; 60 s timeout per case in the orchestrator, plus a 60 s worker self-timeout watchdog.
+- One numerical job at a time. Two distinct mechanisms are used:
+  - **In-process thread synchronization:** `run_experiments.py` keeps a non-blocking `threading.Lock` so one orchestrator process cannot launch two workers at once.
+  - **Cross-process exclusive locking:** the actual worker entry point (`worker_case.py`) and the independent validation entry point (`independent_validation.py`) acquire the same non-blocking OS-level exclusive lock on `.runtime/numerical_job.lock` before any numerical work or NumPy/SciPy import. On Windows the lock is an exclusive byte-range lock through `msvcrt`; on POSIX it is `fcntl.flock`. If another process owns the lock, the new process refuses with exit code 7. The lock file is kept and never deleted. The operating system releases the lock when the process exits or crashes. Only Windows 11 has been tested; POSIX is implemented but untested.
+- 60 s timeout per case in the orchestrator, plus a 60 s worker self-timeout watchdog.
 - At most 128 bath modes per reservoir, enforced in the worker and solver before allocating the stiffness matrix; non-integer, boolean, out-of-range, and non-finite parameters are refused.
 - No stress tests, GPU work, overclocking, undervolting, administrator privileges, driver/BIOS/registry/power-plan changes, background services, or automatic startup tasks.
 - Files are written only inside the repository. The archived raw run is preserved.

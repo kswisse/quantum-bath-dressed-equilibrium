@@ -6,6 +6,7 @@ SciPy, CUDA, or any external Q-Box module.
 from __future__ import annotations
 
 import ctypes
+import errno
 import math
 import os
 import shutil
@@ -15,6 +16,107 @@ from pathlib import Path
 GIB = 1024 ** 3
 MIN_FREE_RAM_GIB = 8.0
 MAX_BATH_MODES_PER_RESERVOIR = 128
+
+# Repository-local, git-ignored runtime directory for the cross-process lock.
+RUNTIME_DIR = Path(__file__).resolve().parents[2] / ".runtime"
+PROCESS_LOCK_PATH = RUNTIME_DIR / "numerical_job.lock"
+PROCESS_LOCK_BUSY_EXIT_CODE = 7
+
+
+class ProcessLockBusy(RuntimeError):
+    """Raised when another process already owns the numerical job lock."""
+
+
+class ProcessLock:
+    """Non-blocking, process-wide exclusive lock on one byte of a lock file.
+
+    Windows: an exclusive byte-range lock through ``msvcrt.locking`` with
+    ``LK_NBLCK``.
+    POSIX: an exclusive ``fcntl.flock`` with ``LOCK_EX | LOCK_NB``.
+
+    The lock is taken on an open file handle that stays open for the whole
+    numerical job.  The operating system releases the lock automatically when
+    the process exits or crashes.  The lock file is never deleted, because
+    deleting a lock file can introduce race conditions between processes.
+    """
+
+    def __init__(self, path: Path | str | None = None):
+        self.path = Path(path) if path is not None else PROCESS_LOCK_PATH
+        self._handle = None
+
+    def acquire(self) -> "ProcessLock":
+        if self._handle is not None:
+            raise RuntimeError("this process lock handle is already acquired")
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        handle = open(self.path, "a+b")
+        try:
+            if os.name == "nt":
+                import msvcrt
+
+                handle.seek(0, os.SEEK_END)
+                if handle.tell() == 0:
+                    handle.write(b"\0")
+                    handle.flush()
+                handle.seek(0)
+                try:
+                    msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+                except OSError as exc:
+                    raise ProcessLockBusy(
+                        f"another numerical job already owns the lock file {self.path}; "
+                        "refusing to start a second numerical workload"
+                    ) from exc
+            else:
+                import fcntl
+
+                try:
+                    fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except OSError as exc:
+                    if exc.errno in (errno.EACCES, errno.EAGAIN):
+                        raise ProcessLockBusy(
+                            f"another numerical job already owns the lock file {self.path}; "
+                            "refusing to start a second numerical workload"
+                        ) from exc
+                    raise
+        except BaseException:
+            handle.close()
+            raise
+        self._handle = handle
+        return self
+
+    def release(self) -> None:
+        handle = self._handle
+        if handle is None:
+            return
+        self._handle = None
+        try:
+            if os.name == "nt":
+                import msvcrt
+
+                try:
+                    handle.seek(0)
+                    msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+                except OSError:
+                    pass
+            else:
+                import fcntl
+
+                try:
+                    fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+                except OSError:
+                    pass
+        finally:
+            handle.close()
+
+    def __enter__(self) -> "ProcessLock":
+        return self.acquire()
+
+    def __exit__(self, exc_type, exc, tb) -> None:
+        self.release()
+
+
+def acquire_process_lock(path: Path | str | None = None) -> ProcessLock:
+    """Acquire the shared numerical job lock or raise ProcessLockBusy."""
+    return ProcessLock(path).acquire()
 
 
 def _is_finite_number(value) -> bool:

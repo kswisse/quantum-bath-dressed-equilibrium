@@ -42,6 +42,51 @@ BASE = dict(topology="chain", bath_modes=12, beta=2.0, eta=[0.01, 0.04, 0.08],
             omega0=1.0, spring=0.15, cutoff=6.0, nu_max=60.0,
             onsite_detuning=[0.0, 0.0, 0.0])
 
+# Standard-library-only helper processes for cross-process lock tests.
+# Each helper is bounded by a 20 s self-timer and uses no numerical libraries.
+_LOCK_HOLD_SCRIPT = (
+    "import os, sys, threading\n"
+    f"sys.path.insert(0, {str(SIM_DIR)!r})\n"
+    "from resource_guard import acquire_process_lock\n"
+    "timer = threading.Timer(20, lambda: os._exit(99))\n"
+    "timer.daemon = True\n"
+    "timer.start()\n"
+    "lock = acquire_process_lock()\n"
+    "print('LOCKED', flush=True)\n"
+    "sys.stdin.readline()\n"
+    "lock.release()\n"
+    "print('RELEASED', flush=True)\n"
+)
+
+_LOCK_TRY_SCRIPT = (
+    "import sys\n"
+    f"sys.path.insert(0, {str(SIM_DIR)!r})\n"
+    "from resource_guard import ProcessLockBusy, acquire_process_lock\n"
+    "try:\n"
+    "    lock = acquire_process_lock()\n"
+    "except ProcessLockBusy:\n"
+    "    print('BUSY')\n"
+    "else:\n"
+    "    lock.release()\n"
+    "    print('ACQUIRED')\n"
+)
+
+
+def _guarded_run_script(target: Path, argv: list[str]) -> str:
+    """Return a helper that fails if NumPy/SciPy is imported, then runs target."""
+    return (
+        "import builtins, runpy, sys\n"
+        "original_import = builtins.__import__\n"
+        "def guard(name, *args, **kwargs):\n"
+        "    if name == 'numpy' or name.startswith('scipy'):\n"
+        "        raise AssertionError('numerical import attempted: ' + name)\n"
+        "    return original_import(name, *args, **kwargs)\n"
+        "builtins.__import__ = guard\n"
+        f"sys.path.insert(0, {str(SIM_DIR)!r})\n"
+        f"sys.argv = {argv!r}\n"
+        f"runpy.run_path({str(target)!r}, run_name='__main__')\n"
+    )
+
 
 def run(**overrides):
     spec = dict(BASE)
@@ -322,6 +367,112 @@ class ResearchPackageTests(unittest.TestCase):
                 for var in THREAD_VARS:
                     self.assertEqual(env[var], "2", msg=f"{name}: {var}")
                 self.assertEqual(env["CUDA_VISIBLE_DEVICES"], "", msg=name)
+
+    def _start_lock_holder(self):
+        proc = subprocess.Popen(
+            [sys.executable, "-c", _LOCK_HOLD_SCRIPT],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            text=True,
+        )
+        self.assertEqual(proc.stdout.readline().strip(), "LOCKED")
+        return proc
+
+    def _stop_lock_holder(self, proc, normal=True):
+        try:
+            if normal:
+                rest, _ = proc.communicate(input="\n", timeout=10)
+                self.assertIn("RELEASED", rest)
+                self.assertEqual(proc.returncode, 0)
+            else:
+                proc.kill()
+                proc.communicate(timeout=10)
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait(timeout=10)
+
+    def _attempt_lock(self):
+        t0 = time.perf_counter()
+        proc = subprocess.run(
+            [sys.executable, "-c", _LOCK_TRY_SCRIPT],
+            capture_output=True, text=True, timeout=15,
+        )
+        return proc, time.perf_counter() - t0
+
+    def test_process_lock_is_exclusive_across_processes(self):
+        holder = self._start_lock_holder()
+        try:
+            proc, elapsed = self._attempt_lock()
+        finally:
+            self._stop_lock_holder(holder, normal=True)
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+        self.assertEqual(proc.stdout.strip(), "BUSY")
+        self.assertLess(elapsed, 5.0)
+        self.assertTrue(resource_guard.PROCESS_LOCK_PATH.exists())
+
+    def test_process_lock_released_and_file_kept_after_normal_exit(self):
+        holder = self._start_lock_holder()
+        self._stop_lock_holder(holder, normal=True)
+        self.assertTrue(resource_guard.PROCESS_LOCK_PATH.exists())
+        proc, elapsed = self._attempt_lock()
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+        self.assertEqual(proc.stdout.strip(), "ACQUIRED")
+        self.assertLess(elapsed, 5.0)
+
+    def test_process_lock_released_after_abnormal_exit(self):
+        holder = self._start_lock_holder()
+        self._stop_lock_holder(holder, normal=False)
+        self.assertTrue(resource_guard.PROCESS_LOCK_PATH.exists())
+        proc, elapsed = self._attempt_lock()
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+        self.assertEqual(proc.stdout.strip(), "ACQUIRED")
+        self.assertLess(elapsed, 5.0)
+
+    def test_worker_refuses_when_process_lock_is_held(self):
+        with tempfile.TemporaryDirectory() as td:
+            spec_path = Path(td) / "spec.json"
+            out_path = Path(td) / "out.json"
+            spec_path.write_text(json.dumps(dict(BASE, bath_modes=4)), encoding="utf-8")
+            target = PACKAGE_ROOT / "src" / "simulation" / "worker_case.py"
+            script = _guarded_run_script(target, [str(target), str(spec_path), str(out_path)])
+            holder = self._start_lock_holder()
+            try:
+                t0 = time.perf_counter()
+                proc = subprocess.run(
+                    [sys.executable, "-c", script], capture_output=True,
+                    text=True, timeout=15,
+                )
+                elapsed = time.perf_counter() - t0
+            finally:
+                self._stop_lock_holder(holder, normal=True)
+            self.assertEqual(
+                proc.returncode, resource_guard.PROCESS_LOCK_BUSY_EXIT_CODE, msg=proc.stderr
+            )
+            self.assertIn("REFUSED", proc.stderr)
+            self.assertNotIn("numerical import attempted", proc.stderr)
+            self.assertLess(elapsed, 10.0)
+            self.assertFalse(out_path.exists())
+
+    def test_independent_validation_refuses_when_process_lock_is_held(self):
+        target = PACKAGE_ROOT / "src" / "validation" / "independent_validation.py"
+        script = _guarded_run_script(target, [str(target)])
+        holder = self._start_lock_holder()
+        try:
+            t0 = time.perf_counter()
+            proc = subprocess.run(
+                [sys.executable, "-c", script], capture_output=True,
+                text=True, timeout=15,
+            )
+            elapsed = time.perf_counter() - t0
+        finally:
+            self._stop_lock_holder(holder, normal=True)
+        self.assertEqual(
+            proc.returncode, resource_guard.PROCESS_LOCK_BUSY_EXIT_CODE, msg=proc.stderr
+        )
+        self.assertIn("REFUSED", proc.stderr)
+        self.assertNotIn("numerical import attempted", proc.stderr)
+        self.assertNotIn("Independent validation written", proc.stdout)
+        self.assertLess(elapsed, 10.0)
 
     def test_figures_exist(self):
         for i, name in enumerate([

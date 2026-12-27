@@ -32,6 +32,9 @@ VALIDATION_TIMEOUT_SECONDS = 60
 GIB = 1024 ** 3
 MIN_FREE_RAM_GIB = 8.0
 _SAFETY_WATCHDOG = None
+# Cross-process exclusive lock handle, held for the whole validation process.
+# The lock is shared with the simulation worker entry point.
+_PROCESS_LOCK = None
 
 
 def _safety_preflight() -> int:
@@ -76,8 +79,23 @@ def _safety_preflight() -> int:
 
 
 if __name__ == "__main__":
+    from resource_guard import (
+        PROCESS_LOCK_BUSY_EXIT_CODE,
+        ProcessLockBusy,
+        acquire_process_lock,
+    )
+
+    # Cross-process exclusive lock: fail closed before the safety preflight
+    # and before any NumPy/SciPy import if another numerical process owns it.
+    try:
+        _PROCESS_LOCK = acquire_process_lock()
+    except ProcessLockBusy as exc:
+        print(f"REFUSED: {exc}", file=sys.stderr)
+        raise SystemExit(PROCESS_LOCK_BUSY_EXIT_CODE)
     _preflight_rc = _safety_preflight()
     if _preflight_rc != 0:
+        _PROCESS_LOCK.release()
+        _PROCESS_LOCK = None
         raise SystemExit(_preflight_rc)
 
 import numpy as np  # noqa: E402
@@ -515,6 +533,10 @@ def main() -> int:
     finally:
         if _SAFETY_WATCHDOG is not None:
             _SAFETY_WATCHDOG.cancel()
+        # Release the process-wide lock only after the JSON is written and the
+        # validation process is about to exit.
+        if _PROCESS_LOCK is not None:
+            _PROCESS_LOCK.release()
 
 
 if __name__ == "__main__":

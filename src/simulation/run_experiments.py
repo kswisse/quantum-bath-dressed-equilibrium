@@ -5,7 +5,12 @@ Runs one case at a time in a fresh worker process, each with:
   - 2-thread numerical library cap (environment),
   - GPU disabled (CUDA_VISIBLE_DEVICES=""),
   - 60 s timeout (parent subprocess timeout),
-  - >= 8 GiB available physical RAM preflight before every case.
+  - >= 8 GiB available physical RAM preflight before every case,
+  - one active numerical job across all processes (the worker itself takes a
+    non-blocking process-wide exclusive OS lock before any numerical work).
+
+The module-level ``threading.Lock`` below is only an in-process thread guard
+for this orchestrator process.  It is not the cross-process safety mechanism.
 """
 from __future__ import annotations
 
@@ -34,7 +39,9 @@ _WORKER_LOCK = threading.Lock()
 def run_single_worker(python, worker, spec_path, out_path, log_path, env):
     """Run exactly one worker subprocess with the fixed 60 s timeout.
 
-    A non-blocking lock makes concurrent worker execution fail closed.
+    The non-blocking ``threading.Lock`` stops concurrent worker launch from
+    threads in this process.  Cross-process exclusion is enforced inside the
+    worker by the shared OS-level lock (see ``resource_guard.ProcessLock``).
     Returns (returncode, status), where status is 'ok', 'failed', or 'timeout'.
     """
     if not _WORKER_LOCK.acquire(blocking=False):

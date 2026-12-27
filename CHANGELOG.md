@@ -26,8 +26,16 @@ All dates are UTC. This changelog covers the new research package only; the orig
 - Added `MAX_BATH_MODES_PER_RESERVOIR = 128` and standard-library specification validation in `src/simulation/resource_guard.py`. The worker and solver reject non-integer, boolean, out-of-range, and non-finite inputs before NumPy/SciPy import or stiffness-matrix allocation.
 - Added a 60 s worker self-timeout watchdog in `worker_case.py`; the orchestrator keeps its 60 s subprocess timeout and now holds a non-blocking lock so only one worker runs at a time.
 - Added the same priority, RAM, thread, GPU, and timeout preflight to the executable `independent_validation.py` entry point before numerical imports.
-- Package tests increased from 9 to 20 with numerical cross-checks and safety-boundary tests. All 20 tests pass.
+- Package tests increased from 9 to 20 with numerical cross-checks and safety-boundary tests.
 - Regenerated `data/processed/independent_validation.json` (corrected chain spectrum, timestamp/runtime fields), updated documentation and manuscript text, rebuilt DOCX/PDF, and regenerated checksums. No scientific conclusion changed.
+
+### Fixed: cross-process exclusive execution lock (final safety hardening)
+
+- Added `ProcessLock`, `ProcessLockBusy`, `acquire_process_lock`, `PROCESS_LOCK_PATH`, and `PROCESS_LOCK_BUSY_EXIT_CODE = 7` in `src/simulation/resource_guard.py`, using only the Python standard library. Windows uses a non-blocking exclusive byte-range lock through `msvcrt.locking(..., LK_NBLCK, 1)`; POSIX uses `fcntl.flock(..., LOCK_EX | LOCK_NB)`. The lock file is `.runtime/numerical_job.lock`, added to `.gitignore`. The handle stays open for the whole job, the OS lock is released in a `finally` block, the OS releases it automatically on crash, and the lock file is never deleted.
+- `src/simulation/worker_case.py` now acquires the shared lock before validation, priority/RAM checks, or NumPy/SciPy import, and returns exit code 7 on lock contention. The previous `threading.Lock` in `run_experiments.py` remains only as an in-process thread guard; it is no longer the process-wide safety mechanism.
+- `src/validation/independent_validation.py` now acquires the same lock before its safety preflight and before NumPy/SciPy import, and holds it until the validation JSON is written and the process exits. Lock contention returns exit code 7.
+- Package tests increased from 20 to 25 with bounded, standard-library-only cross-process lock tests: exclusivity across processes, immediate refusal, release after normal exit, release after an abnormal exit, lock file kept after release, worker refusal without NumPy/SciPy import, independent validation refusal without NumPy/SciPy import, and the existing same-process orchestrator test.
+- Added `FINAL_TECHNICAL_AUDIT_REPORT.md` to the repository and updated `README.md`, `REPRODUCIBILITY.md`, `SCIENTIFIC_LIMITATIONS.md`, and `ZENODO_RELEASE_CHECKLIST.md`. Regenerated checksums. No raw data, result table, figure, or scientific conclusion changed. Verified on Windows 11; the POSIX lock path is implemented but untested.
 
 ### Preserved
 

@@ -59,7 +59,7 @@ $env:CUDA_VISIBLE_DEVICES=""
 Run from the repository root:
 
 ```powershell
-# 1. Package tests (20 tests, including exact 32-mode baseline comparison and safety boundaries).
+# 1. Package tests (25 tests, including exact 32-mode baseline comparison and safety boundaries).
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v
 
 # 2. Independent validation benchmarks (about 1 s).
@@ -83,7 +83,7 @@ Run from the repository root:
 
 Expected behavior:
 
-1. The package tests run 20 tests; all must pass. The baseline test checks the standalone solver at 32 modes against the archived summary with tolerance `1e-12 + 1e-9 * |old|`. Safety tests cover the 128-mode boundary, invalid inputs, RAM and priority refusals, one-worker locking, the 60 s timeout, no GPU use, and thread limits before NumPy import.
+1. The package tests run 25 tests; all must pass. The baseline test checks the standalone solver at 32 modes against the archived summary with tolerance `1e-12 + 1e-9 * |old|`. Safety tests cover the 128-mode boundary, invalid inputs, RAM and priority refusals, the in-process orchestrator thread lock, the cross-process exclusive OS lock for workers and independent validation, refusal before NumPy/SciPy import, the 60 s timeout, no GPU use, and thread limits before NumPy import. The lock tests use small standard-library-only helper processes with bounded execution time.
 2. `independent_validation.py` applies priority, RAM, thread, GPU, and timeout preflight before importing NumPy/SciPy, then writes `data/processed/independent_validation.json`. The numerical arrays are deterministic with the two-thread limit. The `created_utc` and `runtime_seconds` fields change on every run. Symplectic eigenvalues are extracted from `i Omega Sigma` by value and cross-checked against `sqrt(Q) P sqrt(Q)` for all three modes.
 3. `analyze.py` writes `results/*.csv`, `results/baseline_reproduction.json`, `data/processed/*.csv`, and the seven figures in `figures/`. With the two-thread limit it reproduces the archived CSV values and PNG figures byte-for-byte in the tested environment.
 4. `build_literature.py` checks the stored Crossref/OpenAlex records and rebuilds `literature/literature_matrix.csv` and `literature/references.bib`.
@@ -190,7 +190,7 @@ Checksums of regenerated PNG/DOCX/PDF files can change if library versions or me
 
 ## 8. Tests
 
-- Package tests: `tests/test_research_package.py` (20 tests). They check local solver presence, internal checks, symplectic floor and direct-versus-canonical extraction, counterterm tail, zero coupling, bath-swap symmetry, exact 32-mode baseline reproduction, result tables and validation files, figure existence, and safety boundaries (128 accepted, 129 rejected before allocation, invalid types and parameters rejected, low-RAM and priority refusals, one-worker lock, 60 s timeout, no GPU, and thread limits before NumPy import).
+- Package tests: `tests/test_research_package.py` (25 tests). They check local solver presence, internal checks, symplectic floor and direct-versus-canonical extraction, counterterm tail, zero coupling, bath-swap symmetry, exact 32-mode baseline reproduction, result tables and validation files, figure existence, and safety boundaries (128 accepted, 129 rejected before allocation, invalid types and parameters rejected, low-RAM and priority refusals, in-process worker lock, cross-process exclusive lock held by another process, lock release after normal exit and after a crash, lock file kept after release, worker and independent validation refusal without NumPy/SciPy import, 60 s timeout, no GPU, and thread limits before NumPy import).
 - The tests run small cases (`n_b = 4, 12, 32` and the 128-mode boundary) and do not run the full 36-case grid.
 
 ## 9. Known numerical and methodological limits
@@ -198,7 +198,7 @@ Checksums of regenerated PNG/DOCX/PDF files can change if library versions or me
 See `SCIENTIFIC_LIMITATIONS.md`. The most important reproducibility notes:
 
 - Use at most two numerical threads for exact agreement. With default BLAS threading, last-digit differences around `1e-10` can appear in the Gauss-Laguerre validation values.
-- The 8 GiB RAM threshold, two-thread cap, 60 s timeout (orchestrator plus worker watchdog), CPU-only policy, one-worker lock, and 128-mode cap are enforced by the research runner, worker, and solver. The independent validation script applies the same preflight before numerical imports.
+- The 8 GiB RAM threshold, two-thread cap, 60 s timeout (orchestrator plus worker watchdog), CPU-only policy, one-worker policy, and 128-mode cap are enforced by the research runner, worker, and solver. The independent validation script applies the same preflight before numerical imports. The one-worker policy uses an in-process `threading.Lock` in the orchestrator and a non-blocking cross-process exclusive OS lock shared by worker and validation entry points on `.runtime/numerical_job.lock` (Windows `msvcrt` byte-range lock; POSIX `fcntl.flock`). Exit code 7 means another process owns the lock. Only Windows 11 was tested; the POSIX path is implemented but untested.
 - The finite-bath discretization uses Gauss-Legendre nodes on `[0, nu_max]` with `nu_max = 60`. The counterterm tail beyond `nu_max` gives a fixed `4.54e-5` relative difference from the infinite-cutoff analytic value for all `n_b`; this is a model truncation common to every case.
 - The continuum Matsubara benchmark has its own truncation and tail treatment; at `n_b = 128` the finite-bath and continuum results differ by about `4.3e-11` absolute in the dominant off-diagonal covariance. This bounds the numerical method error at roughly the `1e-10` level for the tested parameters.
 - The manuscript PDF is generated directly with reportlab (not by converting the DOCX), from the same content blocks and package result files. The DOCX and PDF therefore contain the same text, tables, and figures. The DOCX layout has not been visually inspected.

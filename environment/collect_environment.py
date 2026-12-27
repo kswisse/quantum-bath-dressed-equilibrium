@@ -70,7 +70,7 @@ def main():
             "one_simulation_process_at_a_time": True,
             "gpu_used": False,
         },
-        "note": "The 8 GiB RAM threshold, 2-thread cap, 60 s timeout, CPU-only policy, one-worker lock and 128-mode cap are enforced by the standalone research runner, worker and solver.",
+        "note": "The 8 GiB RAM threshold, 2-thread cap, 60 s timeout, CPU-only policy, one-worker policy, 128-mode cap, and cross-process exclusive numerical-job lock are enforced by the standalone research runner, worker, validation entry point and solver.",
     }
     (HERE / "environment_info.json").write_text(json.dumps(info, indent=2), encoding="utf-8")
     print("Wrote requirements-lock.txt and environment_info.json")
