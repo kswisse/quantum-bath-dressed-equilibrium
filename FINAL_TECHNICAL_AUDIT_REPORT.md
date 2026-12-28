@@ -8,7 +8,7 @@
 **Final tested commit SHA (cross-process hardening):** `72f02d62c0cd410695699480b6c6532ba3c0459c` (fresh public-clone acceptance tested; see Section 9).  
 **Verified platform:** Windows 11 64-bit, Python 3.12.10. POSIX is implemented but untested.
 
-No merge was performed. No Zenodo upload, DOI, release, tag, or license was created.
+No merge was performed. No Zenodo upload, DOI, or release/tag was created in the release-hardening work. Repository licensing was applied later in commit `affae2771b5aea3ea17467b0337cfbfb90d5d355` on branch `license-setup` (PR #2); see Section 11.
 
 ---
 
@@ -142,8 +142,8 @@ Refusal before NumPy/SciPy import is enforced in the tests by an import guard in
 - **Lock scope:** the OS lock prevents concurrent execution through the package entry points (`worker_case.py`, `independent_validation.py`). It cannot stop code that deliberately bypasses these entry points or code that does not use the package. It does not limit unrelated programs on the computer.
 - **Advisory POSIX locks:** `fcntl.flock` is advisory and coordinates only processes that take the same lock. No claim is made that it constrains other software.
 - **No zero-hardware-risk claim:** the enforced safeguards are the listed preflights, caps, timeouts, and the exclusive lock. They reduce risk; they do not eliminate all hardware or operating-system risk.
-- **License decision pending:** no license file was chosen or added.
-- **No Zenodo upload / DOI / release / tag:** all remain blocked pending author decision and authorization.
+- **License:** no license file was chosen or added in the release-hardening revision. The later `license-setup` change (commit `affae2771b5aea3ea17467b0337cfbfb90d5d355`, PR #2) applies MIT to the listed software paths and CC BY 4.0 to the research materials; third-party literature files remain excluded. See Section 11.
+- **No Zenodo upload / DOI / release / tag:** all remain blocked pending review/approval of PR #2 and explicit upload authorization.
 - **Scientific scope unchanged:** finite-discretized Gaussian equilibrium Caldeira-Leggett audit only; not continuum-bath, Redfield/Lindblad, laboratory, or quantum-hardware work. Peer review has not occurred. DOCX layout remains visually unverified; equations are plain-text notation.
 
 ---
@@ -194,4 +194,18 @@ Branch `release-hardening`, pushed to origin; PR #1 remains OPEN and unmerged.
 
 **GO for merging PR #1 from a technical standpoint**, provided the pushed commit passes the fresh public-clone acceptance test recorded in the PR description. The numerical-validation defect is fixed, all required hardware-safety limits are enforced and tested, multiple independent processes cannot execute package numerical jobs concurrently, worker and independent validation share the same process-wide lock, documentation is consistent, checksums verify, and no reported scientific conclusion changed.
 
-**NO-GO for Zenodo publication at this time.** License selection, explicit upload authorization, and the author's review/merge of PR #1 are still required.
+**NO-GO for Zenodo publication at this time.** Repository licensing is now complete on branch `license-setup` (PR #2), but explicit upload authorization is still required. The Zenodo record must declare both MIT and CC BY 4.0.
+
+---
+
+## 11. Licensing configuration (follow-up, branch `license-setup`)
+
+**Licensing commit:** `affae2771b5aea3ea17467b0337cfbfb90d5d355` ("Apply author-approved mixed licensing configuration")
+
+- Added root `LICENSE` with the complete MIT License and explicit scope limited to `src/**/*.py`, `tests/**/*.py`, `environment/*.py`, `literature/*.py`, `manuscript/build_manuscript.py`, and `pyproject.toml`.
+- Added `LICENSE-CC-BY-4.0.md` for `manuscript/research_paper.pdf`, `manuscript/research_paper.docx`, `figures/`, `data/raw/`, `data/processed/`, `data/reference/`, `results/`, `provenance_matrix.csv`, project and release documentation, environment metadata and dependency lock documentation, and repository configuration. It links to https://creativecommons.org/licenses/by/4.0/legalcode.
+- Excluded third-party bibliographic material: `literature/crossref_raw.json`, `literature/openalex_raw.json`, `literature/literature_matrix.csv`, `literature/references.bib`, and `literature/openalex_verify.log`. Provider terms and third-party rights remain unaffected; no ownership of cited works or third-party metadata is claimed.
+- Third-party dependencies keep their own licenses and notices; no dependency was relicensed.
+- Updated `README.md` (mixed-license scope map), `LICENSE_DECISION_BRIEF.md` (approved configuration record), `ZENODO_METADATA_DRAFT.md` and `ZENODO_RELEASE_CHECKLIST.md` (both licenses required for the Zenodo record; publication still pending), `CHANGELOG.md`, and the `pyproject.toml` license comment.
+- No `.zenodo.json` was added. No numerical simulation was rerun. Scientific data, figures, and manuscripts were not modified. Checksums were regenerated and verified.
+- PR #2 (`license-setup` → `main`) remains OPEN and unmerged. Zenodo publication, DOI assignment, and any GitHub Release or tag remain pending.
