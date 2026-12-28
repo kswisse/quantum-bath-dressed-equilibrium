@@ -1,6 +1,6 @@
 # Zenodo Metadata Draft
 
-**Status:** DRAFT ONLY. No Zenodo upload, no record, no DOI. The license is pending author selection. Do not publish this draft as a record without explicit authorization.
+**Status:** DRAFT ONLY. No Zenodo upload, no record, no DOI. Repository licensing is complete (MIT for software paths, CC BY 4.0 for research materials). Zenodo publication is still pending explicit authorization. Do not publish this draft as a record without explicit authorization.
 
 ## Core metadata
 
@@ -63,18 +63,20 @@ No funding information is documented in the package. Do not invent funding, gran
 
 No Zenodo DOI exists yet. Add a DOI only after Zenodo assigns one.
 
-## License options (pending author decision)
+## Licenses and rights (approved mixed configuration)
 
-The author has not selected a license. Public GitHub visibility is not a license.
+The repository uses a mixed-license configuration, approved by the author on 2026-12-28. The eventual Zenodo record must declare **both** licenses under its licenses and rights information. Do not apply a single license to all files.
 
-Suggested coherent configuration from `LICENSE_DECISION_BRIEF.md`:
+| Material | License |
+|---|---|
+| Software: `src/**/*.py`, `tests/**/*.py`, `environment/*.py`, `literature/*.py`, `manuscript/build_manuscript.py`, `pyproject.toml` | **MIT** (`LICENSE`) |
+| Manuscript (`manuscript/research_paper.pdf`, `manuscript/research_paper.docx`), `figures/`, `data/raw/`, `data/processed/`, `data/reference/`, `results/`, `provenance_matrix.csv`, project and release documentation, environment metadata and dependency lock documentation | **CC BY 4.0** (`LICENSE-CC-BY-4.0.md`; legal code: https://creativecommons.org/licenses/by/4.0/legalcode) |
+| `literature/crossref_raw.json`, `literature/openalex_raw.json`, `literature/literature_matrix.csv`, `literature/references.bib`, `literature/openalex_verify.log` | **Excluded third-party bibliographic material**; provider terms and third-party rights remain unaffected |
+| Third-party Python dependencies | Their own licenses and notices; not relicensed by this repository |
 
-- Software: MIT License (or Apache 2.0 for an express patent grant).
-- Manuscript and figures: CC BY 4.0.
-- Numerical data and result tables: CC0 1.0 (or CC BY 4.0 if attribution is required for data).
-- Documentation and metadata: CC BY 4.0.
+Zenodo supports mixed-license deposits. Add both MIT and CC BY 4.0 to the record's license fields and state the path-level scope in the description or in the README licensing table. Reference: https://help.zenodo.org/docs/deposit/describe-records/licenses/
 
-Zenodo requires a license selection before publication. For a mixed package, choose the record license that matches the author's decision and explain the path-level licenses in the description or a README licensing table. Do not set a license field until the author confirms.
+No `.zenodo.json` is included in the repository. A single-license `.zenodo.json` would incorrectly assign one license to the whole mixed-license package.
 
 ## Citation draft (no DOI yet)
 
@@ -93,7 +95,9 @@ Replace the bracketed type with the final Zenodo resource type. Add the assigned
 - `literature/`
 - `provenance_matrix.csv`
 - `README.md`, `REPRODUCIBILITY.md`, `SCIENTIFIC_LIMITATIONS.md`, `CHANGELOG.md`
-- `FINAL_QA_REPORT.md`, `LICENSE_DECISION_BRIEF.md`, `ZENODO_RELEASE_CHECKLIST.md`
+- `LICENSE`, `LICENSE-CC-BY-4.0.md`, `README.md`
+- `FINAL_QA_REPORT.md`, `FINAL_TECHNICAL_AUDIT_REPORT.md`, `LICENSE_DECISION_BRIEF.md`, `ZENODO_RELEASE_CHECKLIST.md`
+- `literature/` metadata files excluded from the project licenses (third-party material)
 - `environment/requirements-lock.txt`, `environment/environment_info.json`, `environment/checksums_sha256.txt`
 - `tests/`
 - `pyproject.toml`
@@ -102,7 +106,8 @@ A release archive should preserve the repository layout and the `.gitattributes`
 
 ## Pre-upload checks
 
-- Confirm the license selection with the author.
+- Declare both MIT and CC BY 4.0 in the Zenodo licenses and rights information, with the path-level scope.
+- Keep excluded third-party literature material under its own provider terms; do not claim ownership of cited works or third-party metadata.
 - Confirm the final version label and release date.
 - Confirm the resource type.
 - Confirm the author affiliation and any funding, or leave them blank.

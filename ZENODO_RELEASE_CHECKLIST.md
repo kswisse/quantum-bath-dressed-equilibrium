@@ -1,6 +1,6 @@
 # Zenodo Release Checklist
 
-**Status:** Release candidate preparation only. No upload has been made. No DOI has been assigned. No Zenodo record has been created.
+**Status:** Repository licensing is **complete** (2026-12-28: MIT for software paths, CC BY 4.0 for research materials). Zenodo publication is still **pending**: no upload has been made, no DOI has been assigned, and no Zenodo record has been created.
 
 **Title:** Bath-Dressed Equilibrium Correlations in Finite Three-Site Harmonic Networks: A Convergence, Topology-Normalization, and Validation Audit  
 **Author:** Nguyen Dinh Trong Khang  
@@ -36,7 +36,10 @@
 - [x] Technical audit report: `FINAL_TECHNICAL_AUDIT_REPORT.md` (symplectic correction, hardware safety, cross-process lock).
 - [x] SHA-256 checksums: `environment/checksums_sha256.txt`.
 - [x] Zenodo metadata draft: `ZENODO_METADATA_DRAFT.md`.
-- [x] License decision brief: `LICENSE_DECISION_BRIEF.md`.
+- [x] License decision brief: `LICENSE_DECISION_BRIEF.md` (records the approved configuration).
+- [x] Software license: `LICENSE` (MIT, limited to the listed software paths).
+- [x] Research-material license: `LICENSE-CC-BY-4.0.md` (CC BY 4.0, links to the official legal code).
+- [x] Mixed-license scope map in `README.md`.
 
 ## C. Reproducibility gates
 
@@ -60,14 +63,22 @@ The technical-audit and cross-process-lock verification is recorded in `FINAL_TE
 
 ## D. Licensing gate
 
-- [ ] Author has explicitly selected the software license.
-- [ ] Author has explicitly selected the manuscript and figure license.
-- [ ] Author has explicitly selected the numerical data license.
-- [ ] Author has explicitly selected the documentation and metadata license.
-- [ ] License files and README licensing table have been added after approval.
-- [ ] Zenodo license field matches the author's choice.
+### Repository licensing: COMPLETE (2026-12-28)
 
-No license file is present now. The licensing task remains **pending**. Public repository visibility is not a license.
+- [x] Author has explicitly selected the software license: MIT License.
+- [x] Author has explicitly selected the manuscript and figure license: CC BY 4.0.
+- [x] Author has explicitly selected the numerical data and results license: CC BY 4.0.
+- [x] Author has explicitly selected the documentation, environment metadata, and dependency lock documentation license: CC BY 4.0.
+- [x] Third-party bibliographic source material excluded (`literature/crossref_raw.json`, `literature/openalex_raw.json`, `literature/literature_matrix.csv`, `literature/references.bib`, `literature/openalex_verify.log`).
+- [x] `LICENSE`, `LICENSE-CC-BY-4.0.md`, and the README mixed-license scope map have been added.
+- [x] Third-party dependencies keep their own licenses and notices; no relicensing.
+
+### Zenodo record licensing: PENDING
+
+- [ ] Declare both MIT and CC BY 4.0 in the Zenodo licenses and rights information (Zenodo supports mixed-license deposits): https://help.zenodo.org/docs/deposit/describe-records/licenses/.
+- [ ] State the path-level scope in the record description or README licensing table.
+- [ ] Do not add a `.zenodo.json` that assigns a single license to the whole repository.
+- [ ] Do not claim ownership of cited works or third-party metadata.
 
 ## E. Zenodo upload preparation (do not run until authorized)
 
@@ -78,8 +89,8 @@ No license file is present now. The licensing task remains **pending**. Public r
 - [ ] Add contributors only if they are verified and agree.
 - [ ] Confirm related identifiers: GitHub repository URL; add a DOI only after one is actually assigned.
 - [ ] Attach the release archive or connect the GitHub release.
-- [ ] Confirm the license selected by the author.
-- [ ] Preview the record; check title, abstract, author spelling, keywords, version, and license.
+- [ ] Declare both license entries (MIT and CC BY 4.0) in the Zenodo record; do not use one license for all files.
+- [ ] Preview the record; check title, abstract, author spelling, keywords, version, and both licenses.
 - [ ] Publish only after explicit author authorization.
 
 ## F. Explicitly excluded from this release candidate
@@ -87,7 +98,6 @@ No license file is present now. The licensing task remains **pending**. Public r
 - No Zenodo upload.
 - No DOI claim or fabricated identifier.
 - No GitHub Release or tag created by this checklist.
-- No license file until author approval.
 - No changes to the original Q-Box V1 parent application.
 - No changes to archived raw simulation outputs.
 - No GPU, stress, or full-grid re-run unless separately justified and authorized.
