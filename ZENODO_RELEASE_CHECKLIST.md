@@ -28,14 +28,14 @@
 - [x] Processed numerical datasets: `data/processed/`, `results/`.
 - [x] Research figures: seven PNG files in `figures/`.
 - [x] Validation scripts: `src/validation/independent_validation.py`.
-- [x] Literature matrix: `literature/literature_matrix.csv`.
-- [x] BibTeX references: `literature/references.bib`.
+- [x] Literature audit scripts (MIT): `literature/build_literature.py`, `literature/verify_crossref.py`, `literature/verify_openalex.py`.
 - [x] Provenance matrix: `provenance_matrix.csv`.
-- [x] Reproducibility documentation: `README.md`, `REPRODUCIBILITY.md`, `pyproject.toml`, `environment/requirements-lock.txt`.
+- [x] Reproducibility documentation: `README.md`, `REPRODUCIBILITY.md`, `pyproject.toml`, `environment/requirements-lock.txt`, `environment/environment_info.json`, `environment/collect_environment.py`, `.gitignore`, `.gitattributes`.
 - [x] Final QA report: `FINAL_QA_REPORT.md` (historical QA for the 1.0.0 content).
 - [x] Technical audit report: `FINAL_TECHNICAL_AUDIT_REPORT.md` (symplectic correction, hardware safety, cross-process lock).
 - [x] SHA-256 checksums: `environment/checksums_sha256.txt`.
 - [x] Zenodo metadata draft: `ZENODO_METADATA_DRAFT.md`.
+- [x] Third-party literature files excluded from the Zenodo package and kept in GitHub only: `literature/crossref_raw.json`, `literature/openalex_raw.json`, `literature/literature_matrix.csv`, `literature/references.bib`, `literature/openalex_verify.log`. These files are not covered by either project license. Do not include them in the Zenodo archive (see section E).
 - [x] License decision brief: `LICENSE_DECISION_BRIEF.md` (records the approved configuration).
 - [x] Software license: `LICENSE` (MIT, limited to the listed software paths).
 - [x] Research-material license: `LICENSE-CC-BY-4.0.md` (CC BY 4.0, links to the official legal code).
@@ -89,6 +89,7 @@ The technical-audit and cross-process-lock verification is recorded in `FINAL_TE
 - [ ] Add contributors only if they are verified and agree.
 - [ ] Confirm related identifiers: GitHub repository URL; add a DOI only after one is actually assigned.
 - [ ] Attach the release archive or connect the GitHub release.
+- [ ] Verify that none of the five excluded third-party files (`literature/crossref_raw.json`, `literature/openalex_raw.json`, `literature/literature_matrix.csv`, `literature/references.bib`, `literature/openalex_verify.log`) is in the Zenodo archive. List the archive contents and confirm that only the three `literature/*.py` scripts are present from `literature/`. Do not upload the whole `literature/` directory.
 - [ ] Declare both license entries (MIT and CC BY 4.0) in the Zenodo record; do not use one license for all files.
 - [ ] Preview the record; check title, abstract, author spelling, keywords, version, and both licenses.
 - [ ] Publish only after explicit author authorization.

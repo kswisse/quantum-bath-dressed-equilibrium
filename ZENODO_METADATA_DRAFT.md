@@ -37,7 +37,7 @@ This release contains a reproducible computational study of bath-dressed equilib
 
 The study quantifies discretization convergence for bath modes from 16 to 128 and compares the chain and triangle under three coupling-normalization protocols. It also audits a stability diagnostic from an earlier Q-Box run, finding that the reported smallest full-stiffness eigenvalue is the squared lowest bath quadrature frequency rather than a system-stability measure. The standalone implementation reproduces the archived 32-mode baseline with zero absolute difference across 12 comparison observables.
 
-Independent checks use a continuum Matsubara sum, an alternative Gauss-Laguerre bath discretization, a two-oscillator Fock benchmark without a bath, a high-temperature expansion, symmetry limits, the zero-coupling limit, and weak-coupling scaling. The release includes the manuscript in PDF and DOCX, source code, 36 raw cases, processed data, result tables, seven figures, a 31-entry literature matrix, BibTeX references, provenance matrix, tests, and SHA-256 checksums. Fixed safety limits are enforced: CPU only, at most two numerical threads, below-normal process priority, at least 8 GiB available RAM before computation, at most 128 bath modes per reservoir, one numerical job at a time (including a cross-process exclusive lock shared by worker and validation entry points), and a 60 s timeout.
+Independent checks use a continuum Matsubara sum, an alternative Gauss-Laguerre bath discretization, a two-oscillator Fock benchmark without a bath, a high-temperature expansion, symmetry limits, the zero-coupling limit, and weak-coupling scaling. The release includes the manuscript in PDF and DOCX, source code, 36 raw cases, processed data, result tables, seven figures, provenance matrix, tests, and SHA-256 checksums. A 31-entry literature matrix and BibTeX references remain in the GitHub repository as third-party bibliographic material; they are excluded from this Zenodo package and from the project licenses. Fixed safety limits are enforced: CPU only, at most two numerical threads, below-normal process priority, at least 8 GiB available RAM before computation, at most 128 bath modes per reservoir, one numerical job at a time (including a cross-process exclusive lock shared by worker and validation entry points), and a 60 s timeout.
 
 The existence of bath-induced equilibrium correlations in coupled harmonic systems is already established in prior literature. This work does not claim a new physical mechanism or priority. Its contribution is a quantitative finite-bath convergence, topology-normalization, and numerical-validation audit within the investigated model and parameter range.
 
@@ -88,25 +88,41 @@ Replace the bracketed type with the final Zenodo resource type. Add the assigned
 
 - `manuscript/research_paper.pdf`
 - `manuscript/research_paper.docx`
+- `manuscript/build_manuscript.py`
 - `src/` (standalone simulation, validation, and analysis source)
+- `tests/`
+- `pyproject.toml`
 - `data/raw/`, `data/processed/`, `data/reference/`
 - `results/`
 - `figures/`
-- `literature/`
+- `literature/build_literature.py`, `literature/verify_crossref.py`, `literature/verify_openalex.py` (MIT-licensed literature audit scripts only)
 - `provenance_matrix.csv`
 - `README.md`, `REPRODUCIBILITY.md`, `SCIENTIFIC_LIMITATIONS.md`, `CHANGELOG.md`
-- `LICENSE`, `LICENSE-CC-BY-4.0.md`, `README.md`
-- `FINAL_QA_REPORT.md`, `FINAL_TECHNICAL_AUDIT_REPORT.md`, `LICENSE_DECISION_BRIEF.md`, `ZENODO_RELEASE_CHECKLIST.md`
-- `literature/` metadata files excluded from the project licenses (third-party material)
-- `environment/requirements-lock.txt`, `environment/environment_info.json`, `environment/checksums_sha256.txt`
-- `tests/`
-- `pyproject.toml`
+- `LICENSE`, `LICENSE-CC-BY-4.0.md`
+- `FINAL_QA_REPORT.md`, `FINAL_TECHNICAL_AUDIT_REPORT.md`, `LICENSE_DECISION_BRIEF.md`, `ZENODO_RELEASE_CHECKLIST.md`, `ZENODO_METADATA_DRAFT.md`
+- `environment/requirements-lock.txt`, `environment/environment_info.json`, `environment/checksums_sha256.txt`, `environment/collect_environment.py`
+- `.gitignore`, `.gitattributes`
+
+All files in this list are covered by one of the two project licenses in the table above: the software paths are MIT, and the research materials and documentation are CC BY 4.0.
+
+### Files excluded from the Zenodo package
+
+The following five third-party bibliographic files stay in the GitHub repository. They are **not** part of the intended Zenodo package. The package must not include them, must not claim ownership of them, and must not apply either project license to them.
+
+1. `literature/crossref_raw.json`
+2. `literature/openalex_raw.json`
+3. `literature/literature_matrix.csv`
+4. `literature/references.bib`
+5. `literature/openalex_verify.log`
+
+Their provider terms and third-party rights remain unaffected. Do not upload the whole `literature/` directory; include only the three `.py` scripts listed above.
 
 A release archive should preserve the repository layout and the `.gitattributes` byte-preservation rule so the checksums remain valid.
 
 ## Pre-upload checks
 
 - Declare both MIT and CC BY 4.0 in the Zenodo licenses and rights information, with the path-level scope.
+- Verify that none of the five excluded third-party files (`literature/crossref_raw.json`, `literature/openalex_raw.json`, `literature/literature_matrix.csv`, `literature/references.bib`, `literature/openalex_verify.log`) is in the archive before upload.
 - Keep excluded third-party literature material under its own provider terms; do not claim ownership of cited works or third-party metadata.
 - Confirm the final version label and release date.
 - Confirm the resource type.
