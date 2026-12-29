@@ -13,6 +13,10 @@ GitHub repository.
 The package uses a strict, static file-level allowlist. A new file in a package
 directory is not included automatically; it causes the build to fail until it
 is reviewed and added to the allowlist.
+
+The packaging-tool implementation (this file) and its tests
+(``tests/test_zenodo_package.py``) stay in GitHub only. They are release
+engineering utilities, not part of the research archive.
 """
 from __future__ import annotations
 
@@ -31,7 +35,7 @@ MANIFEST_NAME = "ZENODO_PACKAGE_SHA256SUMS.txt"
 FIXED_ZIP_DATETIME = (2026, 12, 26, 0, 0, 0)
 FILE_MODE = stat.S_IFREG | 0o644
 
-# Static file-level allowlist (164 files). The source of truth is
+# Static file-level allowlist (163 files). The source of truth is
 # ZENODO_METADATA_DRAFT.md. Do not generate this list from the filesystem.
 ALLOWED_FILES = (
     # Repository root: configuration, documentation, licensing, metadata
@@ -209,9 +213,8 @@ ALLOWED_FILES = (
     "src/simulation/standalone_solver.py",
     "src/simulation/worker_case.py",
     "src/validation/independent_validation.py",
-    # Tests
+    # Tests (the archived research test suite only)
     "tests/test_research_package.py",
-    "tests/test_zenodo_package.py",
 )
 
 # Directory trees that are checked for unapproved files. Nothing is included
@@ -235,6 +238,13 @@ EXCLUDED_FILES = (
     "literature/literature_matrix.csv",
     "literature/references.bib",
     "literature/openalex_verify.log",
+)
+
+# Packaging-tool implementation and tests. They stay in GitHub only and never
+# enter the ZIP. They are release engineering utilities, not research content.
+GITHUB_ONLY_FILES = (
+    "environment/build_zenodo_package.py",
+    "tests/test_zenodo_package.py",
 )
 
 # Standard generated or local-only directory names are not package contents.
@@ -298,10 +308,16 @@ def collect_package_files(repo_root: str | Path | None = None) -> list[str]:
         raise PackagingError("Duplicate paths in the static package allowlist")
     allowed = set(ALLOWED_FILES)
     excluded = set(EXCLUDED_FILES)
+    github_only = set(GITHUB_ONLY_FILES)
     if allowed & excluded:
         raise PackagingError(
             "Excluded third-party files must not be in the package allowlist: "
             + ", ".join(sorted(allowed & excluded))
+        )
+    if allowed & github_only:
+        raise PackagingError(
+            "GitHub-only packaging-tool files must not be in the package allowlist: "
+            + ", ".join(sorted(allowed & github_only))
         )
 
     missing: list[str] = []
@@ -358,6 +374,8 @@ def collect_package_files(repo_root: str | Path | None = None) -> list[str]:
                     continue
                 if rel in excluded and rel.startswith("literature/"):
                     continue
+                if rel in github_only:
+                    continue
                 raise PackagingError(
                     f"Unapproved file discovered in package directory (not in allowlist): {rel}"
                 )
@@ -365,6 +383,9 @@ def collect_package_files(repo_root: str | Path | None = None) -> list[str]:
     for rel in EXCLUDED_FILES:
         if rel in allowed:
             raise PackagingError(f"Excluded file selected for the package: {rel}")
+    for rel in GITHUB_ONLY_FILES:
+        if rel in allowed:
+            raise PackagingError(f"GitHub-only file selected for the package: {rel}")
 
     return sorted(ALLOWED_FILES)
 
@@ -527,6 +548,9 @@ def verify_package(archive_path: str | Path, repo_root: str | Path | None = None
     for excluded in EXCLUDED_FILES:
         if excluded in archive_files or excluded in manifest:
             raise PackagingError(f"Excluded third-party file present in archive: {excluded}")
+    for github_only in GITHUB_ONLY_FILES:
+        if github_only in archive_files or github_only in manifest:
+            raise PackagingError(f"GitHub-only packaging-tool file present in archive: {github_only}")
 
     missing = sorted(expected_files - archive_files)
     extra = sorted(archive_files - expected_files)

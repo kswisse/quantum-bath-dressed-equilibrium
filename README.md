@@ -160,10 +160,10 @@ quantum-bath-dressed-equilibrium/   # repository root
     build_zenodo_package.py    # strict file-level allowlist Zenodo package builder
   tests/
     test_research_package.py
-    test_zenodo_package.py     # packaging allowlist, manifest, and determinism tests
+    test_zenodo_package.py     # GitHub-only packaging tests (not in the Zenodo archive)
 ```
 
-The Zenodo package builder `environment/build_zenodo_package.py` uses a **strict file-level allowlist** of 164 package files. It does not include files recursively by directory. A new file in a package directory is rejected until it is reviewed and added to the static allowlist. The five third-party literature files remain in GitHub but are excluded from the package. See `ZENODO_METADATA_DRAFT.md` for the commands (`--list`, `--build`, `--verify`) and the difference between the repository-wide manifest and the archive-specific manifest.
+The Zenodo package builder `environment/build_zenodo_package.py` uses a **strict file-level allowlist** of 163 package files. It does not include files recursively by directory. A new file in a package directory is rejected until it is reviewed and added to the static allowlist. The five third-party literature files remain in GitHub but are excluded from the package. The packaging-tool implementation `environment/build_zenodo_package.py` and its tests `tests/test_zenodo_package.py` also remain in GitHub only. They are release engineering utilities, not part of the research archive. See `ZENODO_METADATA_DRAFT.md` for the commands (`--list`, `--build`, `--verify`) and the difference between the repository-wide manifest and the archive-specific manifest.
 
 ## Requirements
 

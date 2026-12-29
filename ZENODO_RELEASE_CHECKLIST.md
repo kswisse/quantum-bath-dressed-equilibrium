@@ -34,8 +34,8 @@
 - [x] Final QA report: `FINAL_QA_REPORT.md` (historical QA for the 1.0.0 content).
 - [x] Technical audit report: `FINAL_TECHNICAL_AUDIT_REPORT.md` (symplectic correction, hardware safety, cross-process lock).
 - [x] SHA-256 checksums: `environment/checksums_sha256.txt` (repository-wide manifest for the complete GitHub repository; it does not independently verify the reduced Zenodo archive).
-- [x] Zenodo package builder: `environment/build_zenodo_package.py` (strict static file-level allowlist of 164 files; deterministic ZIP; standard library only; rejects new unapproved files in package directories).
-- [x] Zenodo package tests: `tests/test_zenodo_package.py`.
+- [x] Zenodo package builder: `environment/build_zenodo_package.py` (GitHub-only release engineering utility; strict static file-level allowlist of 163 files; deterministic ZIP; standard library only; rejects new unapproved files in package directories).
+- [x] Zenodo package tests: `tests/test_zenodo_package.py` (GitHub-only release engineering test; it imports the packaging tool, so it is not in the Zenodo archive). The archived research test suite is `tests/test_research_package.py`.
 - [x] Zenodo metadata draft: `ZENODO_METADATA_DRAFT.md`.
 - [x] Third-party literature files excluded from the Zenodo package and kept in GitHub only: `literature/crossref_raw.json`, `literature/openalex_raw.json`, `literature/literature_matrix.csv`, `literature/references.bib`, `literature/openalex_verify.log`. These files are not covered by either project license. Do not include them in the Zenodo archive (see section E).
 - [x] License decision brief: `LICENSE_DECISION_BRIEF.md` (records the approved configuration).
@@ -90,7 +90,7 @@ The technical-audit and cross-process-lock verification is recorded in `FINAL_TE
 - [ ] Add funding information only if the author confirms it.
 - [ ] Add contributors only if they are verified and agree.
 - [ ] Confirm related identifiers: GitHub repository URL; add a DOI only after one is actually assigned.
-- [ ] Build the archive outside the repository: `python environment/build_zenodo_package.py --build /path/outside/repo/qbox-zenodo.zip`. Confirm it reports 164 source files plus `ZENODO_PACKAGE_SHA256SUMS.txt`. Package creation does not upload or publish to Zenodo.
+- [ ] Build the archive outside the repository: `python environment/build_zenodo_package.py --build /path/outside/repo/qbox-zenodo.zip`. Confirm it reports 163 source files plus `ZENODO_PACKAGE_SHA256SUMS.txt`. Package creation does not upload or publish to Zenodo.
 - [ ] Run `python environment/build_zenodo_package.py --verify /path/outside/repo/qbox-zenodo.zip` and confirm `VERIFY_OK`. The archive-specific manifest `ZENODO_PACKAGE_SHA256SUMS.txt` must be at the ZIP root and must verify after extraction; the repository-wide `environment/checksums_sha256.txt` does not verify the reduced archive.
 - [ ] Confirm two repeated builds are byte-identical.
 - [ ] Attach the release archive or connect the GitHub release.

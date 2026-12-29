@@ -31,10 +31,13 @@ def make_fixture_repo(root: Path) -> None:
         path = root / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(f"third-party fixture: {rel}\n".encode("utf-8"))
+    for rel in bzp.GITHUB_ONLY_FILES:
+        path = root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(f"packaging-tool fixture: {rel}\n".encode("utf-8"))
     # Unapproved files outside package directories must never enter the archive.
     (root / "EXTRA.md").write_bytes(b"unapproved root file\n")
     (root / "environment" / "unapproved.txt").write_bytes(b"unapproved environment file\n")
-    (root / "environment" / "build_zenodo_package.py").write_bytes(b"# not in archive\n")
 
 
 class ZenodoPackageTests(unittest.TestCase):
@@ -60,8 +63,8 @@ class ZenodoPackageTests(unittest.TestCase):
             return zf.namelist()
 
     def test_exact_complete_allowlist_is_included(self):
-        self.assertEqual(len(bzp.ALLOWED_FILES), 164)
-        self.assertEqual(len(set(bzp.ALLOWED_FILES)), 164)
+        self.assertEqual(len(bzp.ALLOWED_FILES), 163)
+        self.assertEqual(len(set(bzp.ALLOWED_FILES)), 163)
         archive = self.build()
         names = self.archive_names(archive)
         self.assertIn(bzp.MANIFEST_NAME, names)
@@ -77,7 +80,7 @@ class ZenodoPackageTests(unittest.TestCase):
             "manuscript/research_paper.pdf",
             "manuscript/research_paper.docx",
             "src/simulation/standalone_solver.py",
-            "tests/test_zenodo_package.py",
+            "tests/test_research_package.py",
             "data/raw/case_index.json",
             "results/convergence.csv",
             "figures/fig1_convergence_deltaC.png",
@@ -121,6 +124,22 @@ class ZenodoPackageTests(unittest.TestCase):
             "environment/build_zenodo_package.py",
         ):
             self.assertNotIn(bad, names)
+
+    def test_packaging_tool_and_its_tests_are_github_only(self):
+        self.assertEqual(
+            set(bzp.GITHUB_ONLY_FILES),
+            {"environment/build_zenodo_package.py", "tests/test_zenodo_package.py"},
+        )
+        for rel in bzp.GITHUB_ONLY_FILES:
+            self.assertTrue((self.repo / rel).is_file(), msg=rel)
+            self.assertNotIn(rel, bzp.ALLOWED_FILES)
+        archive = self.build()
+        names = set(self.archive_names(archive))
+        for rel in bzp.GITHUB_ONLY_FILES:
+            self.assertNotIn(rel, names, msg=rel)
+        self.assertIn("tests/test_research_package.py", names)
+        self.assertIn(bzp.MANIFEST_NAME, names)
+        self.assertEqual(len(names), 163 + 1)
 
     def test_unexpected_file_in_literature_is_rejected(self):
         bad = self.repo / "literature" / "notes.txt"
@@ -349,8 +368,8 @@ class ZenodoPackageTests(unittest.TestCase):
 
     def test_real_repository_allowlist_is_exact(self):
         files = bzp.collect_package_files(PACKAGE_ROOT)
-        self.assertEqual(len(files), 164)
-        self.assertEqual(len(bzp.ALLOWED_FILES), 164)
+        self.assertEqual(len(files), 163)
+        self.assertEqual(len(bzp.ALLOWED_FILES), 163)
         self.assertEqual(set(files), set(bzp.ALLOWED_FILES))
         for rel in bzp.EXCLUDED_FILES:
             self.assertNotIn(rel, files)
@@ -362,8 +381,12 @@ class ZenodoPackageTests(unittest.TestCase):
                 "literature/verify_openalex.py",
             },
         )
-        self.assertIn("tests/test_zenodo_package.py", files)
+        self.assertIn("tests/test_research_package.py", files)
+        self.assertNotIn("tests/test_zenodo_package.py", files)
         self.assertNotIn("environment/build_zenodo_package.py", files)
+        for rel in bzp.GITHUB_ONLY_FILES:
+            self.assertTrue((PACKAGE_ROOT / rel).is_file(), msg=rel)
+            self.assertNotIn(rel, files)
 
 
 if __name__ == "__main__":

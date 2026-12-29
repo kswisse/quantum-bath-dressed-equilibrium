@@ -90,7 +90,7 @@ Replace the bracketed type with the final Zenodo resource type. Add the assigned
 - `manuscript/research_paper.docx`
 - `manuscript/build_manuscript.py`
 - `src/` (standalone simulation, validation, and analysis source)
-- `tests/`
+- `tests/test_research_package.py` (archived research test suite only; the packaging-tool tests are GitHub-only)
 - `pyproject.toml`
 - `data/raw/`, `data/processed/`, `data/reference/`
 - `results/`
@@ -105,7 +105,7 @@ Replace the bracketed type with the final Zenodo resource type. Add the assigned
 
 All files in this list are covered by one of the two project licenses in the table above: the software paths are MIT, and the research materials and documentation are CC BY 4.0.
 
-The exact 164-file package allowlist is stored in `environment/build_zenodo_package.py` as the static `ALLOWED_FILES` list. The builder does not include files recursively by directory. A new file in a package directory causes the build to fail until it is reviewed and added to that static list.
+The exact 163-file package allowlist is stored in `environment/build_zenodo_package.py` as the static `ALLOWED_FILES` list. The builder does not include files recursively by directory. A new file in a package directory causes the build to fail until it is reviewed and added to that static list.
 
 ### Files excluded from the Zenodo package
 
@@ -119,13 +119,17 @@ The following five third-party bibliographic files stay in the GitHub repository
 
 Their provider terms and third-party rights remain unaffected. Do not upload the whole `literature/` directory; include only the three `.py` scripts listed above.
 
-The release archive also contains `ZENODO_PACKAGE_SHA256SUMS.txt` at its root. This manifest is generated from the actual archive contents. It is not a repository file and is not listed above. The packaging tool `environment/build_zenodo_package.py` stays in the GitHub repository and is not added to the archive.
+The release archive also contains `ZENODO_PACKAGE_SHA256SUMS.txt` at its root. This manifest is generated from the actual archive contents. It is not a repository file and is not listed above.
+
+### Files kept in GitHub only (packaging tools)
+
+The packaging-tool implementation `environment/build_zenodo_package.py` and its tests `tests/test_zenodo_package.py` stay in the GitHub repository and are not added to the archive. They are release engineering utilities, not part of the research archive. The archived test suite (`tests/test_research_package.py`) is self-contained and does not import the packaging tool.
 
 A release archive should preserve the repository layout and the `.gitattributes` byte-preservation rule so the checksums remain valid.
 
 ## Package build and verification
 
-Use the strict file-level allowlist builder `environment/build_zenodo_package.py` (MIT-licensed). It uses the Python standard library only. Building the archive does not upload or publish anything to Zenodo. The archive contains exactly the 164 allowlisted source files plus the root manifest `ZENODO_PACKAGE_SHA256SUMS.txt`.
+Use the strict file-level allowlist builder `environment/build_zenodo_package.py` (MIT-licensed). It uses the Python standard library only. Building the archive does not upload or publish anything to Zenodo. The archive contains exactly the 163 allowlisted source files plus the root manifest `ZENODO_PACKAGE_SHA256SUMS.txt`. The packaging-tool implementation and its tests remain GitHub-only.
 
 - List the exact files that would enter the archive:  
   `python environment/build_zenodo_package.py --list`
