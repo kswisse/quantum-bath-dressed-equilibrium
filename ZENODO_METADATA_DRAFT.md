@@ -117,11 +117,34 @@ The following five third-party bibliographic files stay in the GitHub repository
 
 Their provider terms and third-party rights remain unaffected. Do not upload the whole `literature/` directory; include only the three `.py` scripts listed above.
 
+The release archive also contains `ZENODO_PACKAGE_SHA256SUMS.txt` at its root. This manifest is generated from the actual archive contents. It is not a repository file and is not listed above. The packaging tool `environment/build_zenodo_package.py` stays in the GitHub repository and is not added to the archive.
+
 A release archive should preserve the repository layout and the `.gitattributes` byte-preservation rule so the checksums remain valid.
+
+## Package build and verification
+
+Use the allowlist-based builder `environment/build_zenodo_package.py` (MIT-licensed). It uses the Python standard library only. Building the archive does not upload or publish anything to Zenodo.
+
+- List the exact files that would enter the archive:  
+  `python environment/build_zenodo_package.py --list`
+- Build the deterministic ZIP at a path outside the repository:  
+  `python environment/build_zenodo_package.py --build /path/outside/repo/qbox-zenodo.zip`
+- Verify the archive allowlist, the five exclusions, and the archive manifest:  
+  `python environment/build_zenodo_package.py --verify /path/outside/repo/qbox-zenodo.zip`
+- Show usage: `python environment/build_zenodo_package.py --help`
+
+The builder fails closed when a required file is missing, a symlink is found, an excluded or unapproved file is found, a checksum fails, or the output path is inside the source repository. Repeated builds produce byte-identical archives with fixed timestamps, sorted entries, and normalized permissions.
+
+### Two checksum manifests
+
+- `environment/checksums_sha256.txt` (repository-wide) verifies the complete GitHub repository, including the five third-party literature files. Keep it unchanged as a repository manifest. It cannot independently verify the reduced Zenodo archive.
+- `ZENODO_PACKAGE_SHA256SUMS.txt` (archive-specific) is inside the ZIP at its root. It verifies only the files in the Zenodo archive. After extraction, run `sha256sum -c ZENODO_PACKAGE_SHA256SUMS.txt` from the extracted root.
 
 ## Pre-upload checks
 
+- Do not treat package creation as publication: the builder only writes a local ZIP file.
 - Declare both MIT and CC BY 4.0 in the Zenodo licenses and rights information, with the path-level scope.
+- Build the archive with `environment/build_zenodo_package.py --build` to a path outside the repository, then run `--verify` on that archive and confirm `VERIFY_OK`.
 - Verify that none of the five excluded third-party files (`literature/crossref_raw.json`, `literature/openalex_raw.json`, `literature/literature_matrix.csv`, `literature/references.bib`, `literature/openalex_verify.log`) is in the archive before upload.
 - Keep excluded third-party literature material under its own provider terms; do not claim ownership of cited works or third-party metadata.
 - Confirm the final version label and release date.
