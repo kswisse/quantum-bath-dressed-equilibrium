@@ -1,4 +1,4 @@
-"""Lightweight tests for the deterministic Zenodo package builder."""
+"""Lightweight tests for the strict-allowlist Zenodo package builder."""
 from __future__ import annotations
 
 import hashlib
@@ -22,22 +22,17 @@ import build_zenodo_package as bzp  # noqa: E402
 
 
 def make_fixture_repo(root: Path) -> None:
-    """Create a small fixture repository with the full allowlist and excluded files."""
+    """Create a small fixture repository with the exact allowlist and excluded files."""
     for rel in bzp.ALLOWED_FILES:
         path = root / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(f"fixture content: {rel}\n".encode("utf-8"))
-    for directory in bzp.ALLOWED_DIRECTORIES:
-        path = root / directory / f"fixture_{directory.replace('/', '_')}.txt"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(f"fixture directory content: {directory}\n".encode("utf-8"))
     for rel in bzp.EXCLUDED_FILES:
         path = root / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(f"third-party fixture: {rel}\n".encode("utf-8"))
-    # Unapproved files that must never be packaged.
+    # Unapproved files outside package directories must never enter the archive.
     (root / "EXTRA.md").write_bytes(b"unapproved root file\n")
-    (root / "literature" / "notes.txt").write_bytes(b"unapproved literature note\n")
     (root / "environment" / "unapproved.txt").write_bytes(b"unapproved environment file\n")
     (root / "environment" / "build_zenodo_package.py").write_bytes(b"# not in archive\n")
 
@@ -64,15 +59,31 @@ class ZenodoPackageTests(unittest.TestCase):
         with zipfile.ZipFile(archive, "r") as zf:
             return zf.namelist()
 
-    def test_required_allowlisted_files_are_included(self):
+    def test_exact_complete_allowlist_is_included(self):
+        self.assertEqual(len(bzp.ALLOWED_FILES), 164)
+        self.assertEqual(len(set(bzp.ALLOWED_FILES)), 164)
+        archive = self.build()
+        names = self.archive_names(archive)
+        self.assertIn(bzp.MANIFEST_NAME, names)
+        self.assertEqual(names, sorted(set(bzp.ALLOWED_FILES) | {bzp.MANIFEST_NAME}))
+        self.assertEqual(set(names) - {bzp.MANIFEST_NAME}, set(bzp.ALLOWED_FILES))
+
+    def test_all_explicitly_approved_existing_files_are_included(self):
         archive = self.build()
         names = set(self.archive_names(archive))
-        self.assertIn(bzp.MANIFEST_NAME, names)
         for rel in bzp.ALLOWED_FILES:
             self.assertIn(rel, names, msg=rel)
-        for directory in bzp.ALLOWED_DIRECTORIES:
-            marker = f"{directory}/fixture_{directory.replace('/', '_')}.txt"
-            self.assertIn(marker, names, msg=directory)
+        for rel in (
+            "manuscript/research_paper.pdf",
+            "manuscript/research_paper.docx",
+            "src/simulation/standalone_solver.py",
+            "tests/test_zenodo_package.py",
+            "data/raw/case_index.json",
+            "results/convergence.csv",
+            "figures/fig1_convergence_deltaC.png",
+            "environment/checksums_sha256.txt",
+        ):
+            self.assertIn(rel, names, msg=rel)
 
     def test_five_excluded_files_are_absent_and_unchanged_in_repository(self):
         archive = self.build()
@@ -106,13 +117,67 @@ class ZenodoPackageTests(unittest.TestCase):
         self.assertEqual(names - {bzp.MANIFEST_NAME}, allowed)
         for bad in (
             "EXTRA.md",
-            "literature/notes.txt",
             "environment/unapproved.txt",
             "environment/build_zenodo_package.py",
         ):
             self.assertNotIn(bad, names)
 
-    def test_missing_required_file_causes_clear_failure(self):
+    def test_unexpected_file_in_literature_is_rejected(self):
+        bad = self.repo / "literature" / "notes.txt"
+        bad.write_bytes(b"not approved\n")
+        with self.assertRaisesRegex(
+            bzp.PackagingError, "Unapproved file.*literature/notes\\.txt"
+        ):
+            bzp.collect_package_files(self.repo)
+        with self.assertRaisesRegex(bzp.PackagingError, "Unapproved file"):
+            bzp.build_package(self.archive, repo_root=self.repo)
+        self.assertFalse(self.archive.exists())
+
+    def test_unexpected_txt_in_data_raw_is_rejected(self):
+        bad = self.repo / "data" / "raw" / "unexpected.txt"
+        bad.write_bytes(b"not approved\n")
+        with self.assertRaisesRegex(
+            bzp.PackagingError, "Unapproved file.*data/raw/unexpected\\.txt"
+        ):
+            bzp.collect_package_files(self.repo)
+        with self.assertRaisesRegex(bzp.PackagingError, "Unapproved file"):
+            bzp.build_package(self.archive, repo_root=self.repo)
+        self.assertFalse(self.archive.exists())
+
+    def test_unexpected_csv_in_results_is_rejected(self):
+        bad = self.repo / "results" / "unexpected.csv"
+        bad.write_bytes(b"a,b\n1,2\n")
+        with self.assertRaisesRegex(
+            bzp.PackagingError, "Unapproved file.*results/unexpected\\.csv"
+        ):
+            bzp.collect_package_files(self.repo)
+        with self.assertRaisesRegex(bzp.PackagingError, "Unapproved file"):
+            bzp.build_package(self.archive, repo_root=self.repo)
+        self.assertFalse(self.archive.exists())
+
+    def test_unexpected_png_in_figures_is_rejected(self):
+        bad = self.repo / "figures" / "unexpected.png"
+        bad.write_bytes(b"\x89PNG\r\n\x1a\n")
+        with self.assertRaisesRegex(
+            bzp.PackagingError, "Unapproved file.*figures/unexpected\\.png"
+        ):
+            bzp.collect_package_files(self.repo)
+        with self.assertRaisesRegex(bzp.PackagingError, "Unapproved file"):
+            bzp.build_package(self.archive, repo_root=self.repo)
+        self.assertFalse(self.archive.exists())
+
+    def test_unexpected_python_file_in_src_is_rejected(self):
+        bad = self.repo / "src" / "unexpected.py"
+        bad.write_bytes(b"print('not approved')\n")
+        with self.assertRaisesRegex(
+            bzp.PackagingError, "Unapproved file.*src/unexpected\\.py"
+        ):
+            bzp.collect_package_files(self.repo)
+        with self.assertRaisesRegex(bzp.PackagingError, "Unapproved file"):
+            bzp.build_package(self.archive, repo_root=self.repo)
+        self.assertFalse(self.archive.exists())
+
+    def test_missing_allowlisted_file_causes_clear_failure(self):
         (self.repo / "LICENSE").unlink()
         with self.assertRaisesRegex(bzp.PackagingError, "Missing required package files.*LICENSE"):
             bzp.collect_package_files(self.repo)
@@ -120,9 +185,12 @@ class ZenodoPackageTests(unittest.TestCase):
             bzp.build_package(self.archive, repo_root=self.repo)
         self.assertFalse(self.archive.exists())
 
-    def test_unexpected_file_in_approved_directory_fails_closed(self):
-        (self.repo / "data" / "raw" / "unexpected.env").write_bytes(b"secret=1\n")
-        with self.assertRaisesRegex(bzp.PackagingError, "Unexpected or disallowed file"):
+    def test_missing_allowlisted_directory_file_causes_clear_failure(self):
+        target = self.repo / "results" / "convergence.csv"
+        target.unlink()
+        with self.assertRaisesRegex(
+            bzp.PackagingError, "Missing required package files.*results/convergence\\.csv"
+        ):
             bzp.collect_package_files(self.repo)
 
     def test_symlinks_are_rejected(self):
@@ -135,7 +203,7 @@ class ZenodoPackageTests(unittest.TestCase):
             # Windows without symlink privilege: simulate a symlinked package file
             # so the builder's symlink rejection branch is still exercised.
             real_is_symlink = Path.is_symlink
-            marker = "data/raw/fixture_data_raw.txt"
+            marker = "data/raw/case_index.json"
 
             def fake_is_symlink(self):
                 if str(self).replace("\\", "/").lower().endswith(marker):
@@ -253,7 +321,7 @@ class ZenodoPackageTests(unittest.TestCase):
             listed = buf.getvalue().splitlines()
             self.assertEqual(
                 listed,
-                sorted(set(bzp.collect_package_files(self.repo)) | {bzp.MANIFEST_NAME}),
+                sorted(set(bzp.ALLOWED_FILES) | {bzp.MANIFEST_NAME}),
             )
             for rel in bzp.EXCLUDED_FILES:
                 self.assertNotIn(rel, listed)
@@ -279,9 +347,11 @@ class ZenodoPackageTests(unittest.TestCase):
                 ["cli.zip"],
             )
 
-    def test_real_repository_allowlist_matches_metadata_draft(self):
-        files = set(bzp.collect_package_files(PACKAGE_ROOT))
-        self.assertEqual(len(bzp.EXCLUDED_FILES), 5)
+    def test_real_repository_allowlist_is_exact(self):
+        files = bzp.collect_package_files(PACKAGE_ROOT)
+        self.assertEqual(len(files), 164)
+        self.assertEqual(len(bzp.ALLOWED_FILES), 164)
+        self.assertEqual(set(files), set(bzp.ALLOWED_FILES))
         for rel in bzp.EXCLUDED_FILES:
             self.assertNotIn(rel, files)
         self.assertEqual(
@@ -292,10 +362,8 @@ class ZenodoPackageTests(unittest.TestCase):
                 "literature/verify_openalex.py",
             },
         )
-        for rel in bzp.ALLOWED_FILES:
-            self.assertIn(rel, files, msg=rel)
-        # Every package builder test file is in the tests/ directory allowlist.
         self.assertIn("tests/test_zenodo_package.py", files)
+        self.assertNotIn("environment/build_zenodo_package.py", files)
 
 
 if __name__ == "__main__":

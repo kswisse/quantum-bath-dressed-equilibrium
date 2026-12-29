@@ -9,6 +9,10 @@ The package manifest ``ZENODO_PACKAGE_SHA256SUMS.txt`` describes only the
 files inside the generated ZIP. It is separate from the repository-wide
 manifest ``environment/checksums_sha256.txt``, which describes the complete
 GitHub repository.
+
+The package uses a strict, static file-level allowlist. A new file in a package
+directory is not included automatically; it causes the build to fail until it
+is reviewed and added to the allowlist.
 """
 from __future__ import annotations
 
@@ -27,42 +31,193 @@ MANIFEST_NAME = "ZENODO_PACKAGE_SHA256SUMS.txt"
 FIXED_ZIP_DATETIME = (2026, 12, 26, 0, 0, 0)
 FILE_MODE = stat.S_IFREG | 0o644
 
-# Explicit allowlist. The source of truth is ZENODO_METADATA_DRAFT.md.
+# Static file-level allowlist (164 files). The source of truth is
+# ZENODO_METADATA_DRAFT.md. Do not generate this list from the filesystem.
 ALLOWED_FILES = (
-    # Manuscript
-    "manuscript/research_paper.pdf",
-    "manuscript/research_paper.docx",
-    "manuscript/build_manuscript.py",
-    # Source code and project metadata
-    "pyproject.toml",
-    "literature/build_literature.py",
-    "literature/verify_crossref.py",
-    "literature/verify_openalex.py",
-    # Research materials
-    "provenance_matrix.csv",
-    # Documentation and licensing
-    "README.md",
-    "REPRODUCIBILITY.md",
-    "SCIENTIFIC_LIMITATIONS.md",
+    # Repository root: configuration, documentation, licensing, metadata
+    ".gitattributes",
+    ".gitignore",
     "CHANGELOG.md",
     "FINAL_QA_REPORT.md",
     "FINAL_TECHNICAL_AUDIT_REPORT.md",
-    "LICENSE_DECISION_BRIEF.md",
-    "ZENODO_RELEASE_CHECKLIST.md",
-    "ZENODO_METADATA_DRAFT.md",
     "LICENSE",
     "LICENSE-CC-BY-4.0.md",
-    # Environment
-    "environment/requirements-lock.txt",
-    "environment/environment_info.json",
+    "LICENSE_DECISION_BRIEF.md",
+    "README.md",
+    "REPRODUCIBILITY.md",
+    "SCIENTIFIC_LIMITATIONS.md",
+    "ZENODO_METADATA_DRAFT.md",
+    "ZENODO_RELEASE_CHECKLIST.md",
+    "provenance_matrix.csv",
+    "pyproject.toml",
+    # Processed data
+    "data/processed/convergence_relative_differences.csv",
+    "data/processed/independent_validation.json",
+    "data/processed/topology_relative_differences.csv",
+    # Raw data: case index
+    "data/raw/case_index.json",
+    # Raw data: cases
+    "data/raw/cases/.keep",
+    "data/raw/cases/asym_strong_chain.json",
+    "data/raw/cases/asym_strong_triangle.json",
+    "data/raw/cases/asym_symmetric_chain.json",
+    "data/raw/cases/asym_symmetric_triangle.json",
+    "data/raw/cases/conv_chain_n128.json",
+    "data/raw/cases/conv_chain_n16.json",
+    "data/raw/cases/conv_chain_n32.json",
+    "data/raw/cases/conv_chain_n64.json",
+    "data/raw/cases/conv_chain_n96.json",
+    "data/raw/cases/conv_triangle_n128.json",
+    "data/raw/cases/conv_triangle_n16.json",
+    "data/raw/cases/conv_triangle_n32.json",
+    "data/raw/cases/conv_triangle_n64.json",
+    "data/raw/cases/conv_triangle_n96.json",
+    "data/raw/cases/coup_chain_s0.25.json",
+    "data/raw/cases/coup_chain_s0.5.json",
+    "data/raw/cases/coup_chain_s0.json",
+    "data/raw/cases/coup_chain_s2.json",
+    "data/raw/cases/coup_robust_chain_n64_s0.5.json",
+    "data/raw/cases/coup_robust_chain_n64_s2.json",
+    "data/raw/cases/coup_robust_triangle_n64_s0.5.json",
+    "data/raw/cases/coup_robust_triangle_n64_s2.json",
+    "data/raw/cases/coup_triangle_s0.25.json",
+    "data/raw/cases/coup_triangle_s0.5.json",
+    "data/raw/cases/coup_triangle_s0.json",
+    "data/raw/cases/coup_triangle_s2.json",
+    "data/raw/cases/temp_chain_b0.5.json",
+    "data/raw/cases/temp_chain_b1.json",
+    "data/raw/cases/temp_chain_b4.json",
+    "data/raw/cases/temp_chain_b8.json",
+    "data/raw/cases/temp_triangle_b0.5.json",
+    "data/raw/cases/temp_triangle_b1.json",
+    "data/raw/cases/temp_triangle_b4.json",
+    "data/raw/cases/temp_triangle_b8.json",
+    "data/raw/cases/topoB_fro_chain.json",
+    "data/raw/cases/topoB_trace_chain.json",
+    # Raw data: logs
+    "data/raw/logs/asym_strong_chain.log",
+    "data/raw/logs/asym_strong_triangle.log",
+    "data/raw/logs/asym_symmetric_chain.log",
+    "data/raw/logs/asym_symmetric_triangle.log",
+    "data/raw/logs/conv_chain_n128.log",
+    "data/raw/logs/conv_chain_n16.log",
+    "data/raw/logs/conv_chain_n32.log",
+    "data/raw/logs/conv_chain_n64.log",
+    "data/raw/logs/conv_chain_n96.log",
+    "data/raw/logs/conv_triangle_n128.log",
+    "data/raw/logs/conv_triangle_n16.log",
+    "data/raw/logs/conv_triangle_n32.log",
+    "data/raw/logs/conv_triangle_n64.log",
+    "data/raw/logs/conv_triangle_n96.log",
+    "data/raw/logs/coup_chain_s0.25.log",
+    "data/raw/logs/coup_chain_s0.5.log",
+    "data/raw/logs/coup_chain_s0.log",
+    "data/raw/logs/coup_chain_s2.log",
+    "data/raw/logs/coup_robust_chain_n64_s0.5.log",
+    "data/raw/logs/coup_robust_chain_n64_s2.log",
+    "data/raw/logs/coup_robust_triangle_n64_s0.5.log",
+    "data/raw/logs/coup_robust_triangle_n64_s2.log",
+    "data/raw/logs/coup_triangle_s0.25.log",
+    "data/raw/logs/coup_triangle_s0.5.log",
+    "data/raw/logs/coup_triangle_s0.log",
+    "data/raw/logs/coup_triangle_s2.log",
+    "data/raw/logs/temp_chain_b0.5.log",
+    "data/raw/logs/temp_chain_b1.log",
+    "data/raw/logs/temp_chain_b4.log",
+    "data/raw/logs/temp_chain_b8.log",
+    "data/raw/logs/temp_triangle_b0.5.log",
+    "data/raw/logs/temp_triangle_b1.log",
+    "data/raw/logs/temp_triangle_b4.log",
+    "data/raw/logs/temp_triangle_b8.log",
+    "data/raw/logs/topoB_fro_chain.log",
+    "data/raw/logs/topoB_trace_chain.log",
+    "data/raw/run_experiments_console.log",
+    # Raw data: specs
+    "data/raw/specs/asym_strong_chain.json",
+    "data/raw/specs/asym_strong_triangle.json",
+    "data/raw/specs/asym_symmetric_chain.json",
+    "data/raw/specs/asym_symmetric_triangle.json",
+    "data/raw/specs/conv_chain_n128.json",
+    "data/raw/specs/conv_chain_n16.json",
+    "data/raw/specs/conv_chain_n32.json",
+    "data/raw/specs/conv_chain_n64.json",
+    "data/raw/specs/conv_chain_n96.json",
+    "data/raw/specs/conv_triangle_n128.json",
+    "data/raw/specs/conv_triangle_n16.json",
+    "data/raw/specs/conv_triangle_n32.json",
+    "data/raw/specs/conv_triangle_n64.json",
+    "data/raw/specs/conv_triangle_n96.json",
+    "data/raw/specs/coup_chain_s0.25.json",
+    "data/raw/specs/coup_chain_s0.5.json",
+    "data/raw/specs/coup_chain_s0.json",
+    "data/raw/specs/coup_chain_s2.json",
+    "data/raw/specs/coup_robust_chain_n64_s0.5.json",
+    "data/raw/specs/coup_robust_chain_n64_s2.json",
+    "data/raw/specs/coup_robust_triangle_n64_s0.5.json",
+    "data/raw/specs/coup_robust_triangle_n64_s2.json",
+    "data/raw/specs/coup_triangle_s0.25.json",
+    "data/raw/specs/coup_triangle_s0.5.json",
+    "data/raw/specs/coup_triangle_s0.json",
+    "data/raw/specs/coup_triangle_s2.json",
+    "data/raw/specs/temp_chain_b0.5.json",
+    "data/raw/specs/temp_chain_b1.json",
+    "data/raw/specs/temp_chain_b4.json",
+    "data/raw/specs/temp_chain_b8.json",
+    "data/raw/specs/temp_triangle_b0.5.json",
+    "data/raw/specs/temp_triangle_b1.json",
+    "data/raw/specs/temp_triangle_b4.json",
+    "data/raw/specs/temp_triangle_b8.json",
+    "data/raw/specs/topoB_fro_chain.json",
+    "data/raw/specs/topoB_trace_chain.json",
+    # Reference data
+    "data/reference/README.md",
+    "data/reference/archived_baseline_summary.json",
+    # Environment metadata
     "environment/checksums_sha256.txt",
     "environment/collect_environment.py",
-    # Repository configuration
-    ".gitignore",
-    ".gitattributes",
+    "environment/environment_info.json",
+    "environment/requirements-lock.txt",
+    # Figures
+    "figures/.keep",
+    "figures/fig1_convergence_deltaC.png",
+    "figures/fig2_convergence_stability.png",
+    "figures/fig3_topology_comparison.png",
+    "figures/fig4_temperature.png",
+    "figures/fig5_asymmetry.png",
+    "figures/fig6_coupling_strength.png",
+    "figures/fig7_independent_validation.png",
+    # Literature audit scripts (the only approved literature files)
+    "literature/build_literature.py",
+    "literature/verify_crossref.py",
+    "literature/verify_openalex.py",
+    # Manuscript
+    "manuscript/build_manuscript.py",
+    "manuscript/research_paper.docx",
+    "manuscript/research_paper.pdf",
+    # Results
+    "results/baseline_reproduction.json",
+    "results/convergence.csv",
+    "results/independent_validation_summary.csv",
+    "results/sensitivity_analysis.csv",
+    "results/topology_comparison.csv",
+    # Source code
+    "src/analysis/analyze.py",
+    "src/simulation/model_core.py",
+    "src/simulation/resource_guard.py",
+    "src/simulation/run_experiments.py",
+    "src/simulation/safe_env.py",
+    "src/simulation/standalone_solver.py",
+    "src/simulation/worker_case.py",
+    "src/validation/independent_validation.py",
+    # Tests
+    "tests/test_research_package.py",
+    "tests/test_zenodo_package.py",
 )
 
-ALLOWED_DIRECTORIES = (
+# Directory trees that are checked for unapproved files. Nothing is included
+# from these trees unless it is in ALLOWED_FILES above.
+PACKAGE_DIRECTORIES = (
+    "manuscript",
     "src",
     "tests",
     "data/raw",
@@ -70,6 +225,7 @@ ALLOWED_DIRECTORIES = (
     "data/reference",
     "results",
     "figures",
+    "literature",
 )
 
 # Third-party bibliographic files. They stay in GitHub and never enter the ZIP.
@@ -81,7 +237,7 @@ EXCLUDED_FILES = (
     "literature/openalex_verify.log",
 )
 
-# Standard generated or local-only directory names are never packaged.
+# Standard generated or local-only directory names are not package contents.
 IGNORED_DIR_NAMES = frozenset({
     ".git",
     "__pycache__",
@@ -93,15 +249,6 @@ IGNORED_DIR_NAMES = frozenset({
     ".tox",
     ".eggs",
 })
-
-# Files that must not appear inside an approved package directory.
-DISALLOWED_FILE_NAMES = frozenset({
-    ".DS_Store",
-    "Thumbs.db",
-    ".coverage",
-})
-DISALLOWED_SUFFIXES = (".pyc", ".pyo", ".tmp", ".bak", ".swp", ".pem", ".key", ".env")
-DISALLOWED_NAME_RE = re.compile(r"^\.env($|\.)")
 
 _HEX_MANIFEST_RE = re.compile(r"^([0-9a-f]{64})  (.+)$")
 
@@ -141,60 +288,47 @@ def _assert_no_symlinks_or_escape(root: Path, rel: str) -> Path:
     return path
 
 
-def _is_disallowed_file_name(name: str) -> bool:
-    if name in DISALLOWED_FILE_NAMES:
-        return True
-    if name.lower().endswith(DISALLOWED_SUFFIXES):
-        return True
-    if DISALLOWED_NAME_RE.match(name):
-        return True
-    return False
-
-
 def collect_package_files(repo_root: str | Path | None = None) -> list[str]:
-    """Return the exact sorted list of source files allowed into the archive."""
+    """Return the exact sorted allowlist and reject missing or unapproved files."""
     root = Path(REPO_ROOT if repo_root is None else repo_root).resolve()
     if not root.is_dir():
         raise PackagingError(f"Repository root does not exist or is not a directory: {root}")
 
-    selected: set[str] = set()
-    missing: list[str] = []
+    if len(set(ALLOWED_FILES)) != len(ALLOWED_FILES):
+        raise PackagingError("Duplicate paths in the static package allowlist")
+    allowed = set(ALLOWED_FILES)
+    excluded = set(EXCLUDED_FILES)
+    if allowed & excluded:
+        raise PackagingError(
+            "Excluded third-party files must not be in the package allowlist: "
+            + ", ".join(sorted(allowed & excluded))
+        )
 
-    # Explicit files: every required file must exist as a regular file.
+    missing: list[str] = []
     for rel in ALLOWED_FILES:
         _validate_arcname(rel)
-        if rel in EXCLUDED_FILES:
-            raise PackagingError(f"Excluded file is in the allowlist: {rel}")
         path = _assert_no_symlinks_or_escape(root, rel)
         if not path.exists():
             missing.append(rel)
             continue
         if not path.is_file():
             raise PackagingError(f"Required package path is not a regular file: {rel}")
-        selected.add(rel)
 
     if missing:
         raise PackagingError(
             "Missing required package files: " + ", ".join(sorted(missing))
         )
 
-    # Approved directories: collect regular files, fail closed on unexpected items.
-    for directory in ALLOWED_DIRECTORIES:
+    # Fail closed: every file in a package directory must be allowlisted or a
+    # known, tolerated third-party exclusion under literature/.
+    for directory in PACKAGE_DIRECTORIES:
         _validate_arcname(directory)
-        for excluded in EXCLUDED_FILES:
-            if excluded == directory or excluded.startswith(directory + "/"):
-                raise PackagingError(
-                    f"Excluded file is inside an approved package directory: {excluded}"
-                )
         dir_path = _assert_no_symlinks_or_escape(root, directory)
         if not dir_path.exists():
             raise PackagingError(f"Missing required package directory: {directory}")
-        if dir_path.is_symlink():
-            raise PackagingError(f"Symlink rejected: {directory}")
         if not dir_path.is_dir():
             raise PackagingError(f"Required package path is not a directory: {directory}")
 
-        found_any = False
         for walk_root, dirnames, filenames in os.walk(dir_path, followlinks=False):
             current = Path(walk_root)
             kept_dirs: list[str] = []
@@ -207,7 +341,7 @@ def collect_package_files(repo_root: str | Path | None = None) -> list[str]:
                     continue
                 if dirname.startswith("."):
                     raise PackagingError(
-                        f"Unexpected hidden directory in approved package directory: {rel_dir}"
+                        f"Unexpected hidden directory in package directory: {rel_dir}"
                     )
                 kept_dirs.append(dirname)
             dirnames[:] = kept_dirs
@@ -219,25 +353,20 @@ def collect_package_files(repo_root: str | Path | None = None) -> list[str]:
                 if file_path.is_symlink():
                     raise PackagingError(f"Symlink rejected: {rel}")
                 if not file_path.is_file():
-                    raise PackagingError(f"Unsupported non-regular file in package: {rel}")
-                if rel in EXCLUDED_FILES:
-                    raise PackagingError(f"Excluded file discovered in package: {rel}")
-                if _is_disallowed_file_name(filename):
-                    raise PackagingError(
-                        f"Unexpected or disallowed file in approved package directory: {rel}"
-                    )
-                selected.add(rel)
-                found_any = True
+                    raise PackagingError(f"Unsupported non-regular file in package tree: {rel}")
+                if rel in allowed:
+                    continue
+                if rel in excluded and rel.startswith("literature/"):
+                    continue
+                raise PackagingError(
+                    f"Unapproved file discovered in package directory (not in allowlist): {rel}"
+                )
 
-        if not found_any:
-            raise PackagingError(f"Approved package directory contains no files: {directory}")
-
-    for rel in selected:
-        if rel in EXCLUDED_FILES:
+    for rel in EXCLUDED_FILES:
+        if rel in allowed:
             raise PackagingError(f"Excluded file selected for the package: {rel}")
-        _validate_arcname(rel)
 
-    return sorted(selected)
+    return sorted(ALLOWED_FILES)
 
 
 def _sha256_bytes(data: bytes) -> str:
@@ -426,7 +555,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="build_zenodo_package.py",
         description=(
-            "List, build, or verify the deterministic allowlist-based Zenodo "
+            "List, build, or verify the deterministic strict-allowlist Zenodo "
             "release ZIP. Building does not upload or publish anything."
         ),
         epilog=(

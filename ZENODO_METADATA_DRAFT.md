@@ -105,6 +105,8 @@ Replace the bracketed type with the final Zenodo resource type. Add the assigned
 
 All files in this list are covered by one of the two project licenses in the table above: the software paths are MIT, and the research materials and documentation are CC BY 4.0.
 
+The exact 164-file package allowlist is stored in `environment/build_zenodo_package.py` as the static `ALLOWED_FILES` list. The builder does not include files recursively by directory. A new file in a package directory causes the build to fail until it is reviewed and added to that static list.
+
 ### Files excluded from the Zenodo package
 
 The following five third-party bibliographic files stay in the GitHub repository. They are **not** part of the intended Zenodo package. The package must not include them, must not claim ownership of them, and must not apply either project license to them.
@@ -123,7 +125,7 @@ A release archive should preserve the repository layout and the `.gitattributes`
 
 ## Package build and verification
 
-Use the allowlist-based builder `environment/build_zenodo_package.py` (MIT-licensed). It uses the Python standard library only. Building the archive does not upload or publish anything to Zenodo.
+Use the strict file-level allowlist builder `environment/build_zenodo_package.py` (MIT-licensed). It uses the Python standard library only. Building the archive does not upload or publish anything to Zenodo. The archive contains exactly the 164 allowlisted source files plus the root manifest `ZENODO_PACKAGE_SHA256SUMS.txt`.
 
 - List the exact files that would enter the archive:  
   `python environment/build_zenodo_package.py --list`
@@ -133,7 +135,7 @@ Use the allowlist-based builder `environment/build_zenodo_package.py` (MIT-licen
   `python environment/build_zenodo_package.py --verify /path/outside/repo/qbox-zenodo.zip`
 - Show usage: `python environment/build_zenodo_package.py --help`
 
-The builder fails closed when a required file is missing, a symlink is found, an excluded or unapproved file is found, a checksum fails, or the output path is inside the source repository. Repeated builds produce byte-identical archives with fixed timestamps, sorted entries, and normalized permissions.
+The builder fails closed when a required file is missing, a symlink is found, an excluded or unapproved file is found, a new file appears in a package directory without being added to the static allowlist, a checksum fails, or the output path is inside the source repository. Repeated builds produce byte-identical archives with fixed timestamps, sorted entries, and normalized permissions.
 
 ### Two checksum manifests
 
