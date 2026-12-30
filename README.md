@@ -67,16 +67,37 @@ The existence of bath-induced equilibrium correlations and bath-mediated interac
 
 The defensible contribution is a **quantitative benchmark and audit**: finite-bath discretization convergence, fair topology normalization, independent cross-checks, a corrected stability diagnostic, a standalone reproducible solver, and verified references. See `SCIENTIFIC_LIMITATIONS.md` and the manuscript for details.
 
+## Licensing
+
+This repository uses a **mixed licensing configuration** approved by the author. Different licenses apply to different paths. The license files do not apply one license to all files.
+
+| Path or material | License | Notes |
+|---|---|---|
+| `src/**/*.py`, `tests/**/*.py`, `environment/*.py`, `literature/*.py`, `manuscript/build_manuscript.py`, `pyproject.toml` | **MIT** (`LICENSE`) | Software source, tests, build scripts, and project metadata. |
+| `manuscript/research_paper.pdf`, `manuscript/research_paper.docx` | **CC BY 4.0** (`LICENSE-CC-BY-4.0.md`) | Manuscript text, tables, and compiled layout. |
+| `figures/` | **CC BY 4.0** | Seven figures generated from the package results. |
+| `data/raw/`, `data/processed/`, `data/reference/` | **CC BY 4.0** | Raw cases, specs, logs, processed data, and archived baseline reference. |
+| `results/`, `provenance_matrix.csv` | **CC BY 4.0** | Result tables, baseline reproduction output, and provenance map. |
+| `README.md`, `REPRODUCIBILITY.md`, `SCIENTIFIC_LIMITATIONS.md`, `CHANGELOG.md`, `FINAL_QA_REPORT.md`, `FINAL_TECHNICAL_AUDIT_REPORT.md`, `LICENSE_DECISION_BRIEF.md`, `ZENODO_RELEASE_CHECKLIST.md`, `ZENODO_METADATA_DRAFT.md` | **CC BY 4.0** | Original project and release documentation. |
+| `environment/requirements-lock.txt`, `environment/environment_info.json`, `environment/checksums_sha256.txt` | **CC BY 4.0** | Environment metadata, dependency lock record, and checksum list. |
+| `.gitignore`, `.gitattributes` | **CC BY 4.0** | Repository configuration files. |
+| `literature/crossref_raw.json`, `literature/openalex_raw.json`, `literature/literature_matrix.csv`, `literature/references.bib`, `literature/openalex_verify.log` | **Excluded (third-party material)** | Bibliographic metadata and records from Crossref, OpenAlex, and cited works. Provider terms and third-party rights remain unaffected. No ownership of cited works or third-party metadata is claimed. |
+| Third-party Python dependencies | **Their own licenses** | NumPy, SciPy, Matplotlib, python-docx, reportlab, pillow, and related packages are not relicensed. Keep their notices if you redistribute them. |
+
+The official CC BY 4.0 legal code is at https://creativecommons.org/licenses/by/4.0/legalcode. The MIT text and its explicit software-only scope are in `LICENSE`. Credit for CC BY 4.0 material: Nguyen Dinh Trong Khang, with a link to the license and an indication of changes.
+
 ## Directory layout
 
 ```text
 quantum-bath-dressed-equilibrium/   # repository root
   pyproject.toml              # project metadata and pinned direct dependencies
+  LICENSE                     # MIT text, software paths only
+  LICENSE-CC-BY-4.0.md        # CC BY 4.0 scope for research materials
   README.md
   REPRODUCIBILITY.md
   SCIENTIFIC_LIMITATIONS.md
   CHANGELOG.md
-  LICENSE_DECISION_BRIEF.md   # licensing options; no license chosen yet
+  LICENSE_DECISION_BRIEF.md   # approved licensing configuration record
   ZENODO_RELEASE_CHECKLIST.md
   ZENODO_METADATA_DRAFT.md
   FINAL_QA_REPORT.md          # historical QA report for release 1.0.0
@@ -136,9 +157,13 @@ quantum-bath-dressed-equilibrium/   # repository root
     environment_info.json
     collect_environment.py
     checksums_sha256.txt
+    build_zenodo_package.py    # strict file-level allowlist Zenodo package builder
   tests/
     test_research_package.py
+    test_zenodo_package.py     # GitHub-only packaging tests (not in the Zenodo archive)
 ```
+
+The Zenodo package builder `environment/build_zenodo_package.py` uses a **strict file-level allowlist** of 163 package files. It does not include files recursively by directory. A new file in a package directory is rejected until it is reviewed and added to the static allowlist. The five third-party literature files remain in GitHub but are excluded from the package. The packaging-tool implementation `environment/build_zenodo_package.py` and its tests `tests/test_zenodo_package.py` also remain in GitHub only. They are release engineering utilities, not part of the research archive. See `ZENODO_METADATA_DRAFT.md` for the commands (`--list`, `--build`, `--verify`) and the difference between the repository-wide manifest and the archive-specific manifest.
 
 ## Requirements
 
@@ -231,4 +256,4 @@ Observed budget for the archived 36-case run: 36/36 cases with `status = ok`, al
 
 The standalone solver reproduces the archived baseline exactly (absolute difference `0.0` on all 12 observables), which validates the implementation against the original run.
 
-See `REPRODUCIBILITY.md` for step-by-step verification, `SCIENTIFIC_LIMITATIONS.md` for scope limits, `CHANGELOG.md` for the change history, and `LICENSE_DECISION_BRIEF.md` for the pending licensing decision.
+See `REPRODUCIBILITY.md` for step-by-step verification, `SCIENTIFIC_LIMITATIONS.md` for scope limits, `CHANGELOG.md` for the change history, and `LICENSE_DECISION_BRIEF.md` for the approved licensing configuration.

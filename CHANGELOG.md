@@ -2,6 +2,17 @@
 
 All dates are UTC. This changelog covers the new research package only; the original Q-Box V1 files were not modified.
 
+## [Unreleased] - 2026-12-28 (license-setup branch)
+
+### Added: author-approved mixed licensing configuration
+
+- Added root `LICENSE` with the complete MIT License and an explicit scope statement limited to the software paths: `src/**/*.py`, `tests/**/*.py`, `environment/*.py`, `literature/*.py`, `manuscript/build_manuscript.py`, and `pyproject.toml`.
+- Added `LICENSE-CC-BY-4.0.md` for the research materials: `manuscript/research_paper.pdf`, `manuscript/research_paper.docx`, `figures/`, `data/raw/`, `data/processed/`, `data/reference/`, `results/`, `provenance_matrix.csv`, project and release documentation, environment metadata and dependency lock documentation, and repository configuration files. It links to the official legal code at https://creativecommons.org/licenses/by/4.0/legalcode.
+- Explicitly excluded third-party bibliographic source material: `literature/crossref_raw.json`, `literature/openalex_raw.json`, `literature/literature_matrix.csv`, `literature/references.bib`, and `literature/openalex_verify.log`. Provider terms and third-party rights remain unaffected; no ownership of cited works or third-party metadata is claimed.
+- Added a mixed-license scope map to `README.md`, updated `LICENSE_DECISION_BRIEF.md` to record the approved configuration, updated `ZENODO_METADATA_DRAFT.md` and `ZENODO_RELEASE_CHECKLIST.md` for a mixed MIT + CC BY 4.0 Zenodo deposit, and updated the `pyproject.toml` license comment. No single-license `.zenodo.json` was added.
+- Third-party dependencies keep their own licenses and notices. No dependency was relicensed. No numerical simulation was rerun; scientific data, figures, and manuscripts were not modified. Checksums were regenerated.
+- Repository licensing is complete. Zenodo publication, DOI assignment, and any GitHub Release or tag remain pending.
+
 ## [Unreleased] - 2026-12-27 (release-hardening branch)
 
 ### Added: self-contained reproducibility
@@ -41,7 +52,7 @@ All dates are UTC. This changelog covers the new research package only; the orig
 
 - Raw case JSONs, specs, logs, result tables, and figures are unchanged. Apart from the technical-audit correction to the full continuum chain symplectic spectrum in `data/processed/independent_validation.json` (minimum values unchanged), the validation numerical arrays are unchanged; only `created_utc` and `runtime_seconds` change on rerun.
 - The standalone solver matches all 12 archived 32-mode baseline observables with absolute difference `0.0`.
-- No license file was added; the licensing decision remains pending the author.
+- No license file was added in the release-hardening revision; licensing was applied later on branch `license-setup` (see above).
 
 ## [1.0.0] - 2026-12-26
 

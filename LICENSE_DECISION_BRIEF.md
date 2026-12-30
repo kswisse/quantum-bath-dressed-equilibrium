@@ -1,12 +1,12 @@
 # License Decision Brief
 
-**Status:** PENDING AUTHOR DECISION. No `LICENSE` file has been created or applied. No license has been selected on the author's behalf.
+**Status:** APPROVED BY THE AUTHOR AND IMPLEMENTED (2026-12-28, branch `license-setup`). The mixed licensing configuration below is active. Root `LICENSE` (MIT, software paths only) and `LICENSE-CC-BY-4.0.md` (CC BY 4.0, research materials) are present. Zenodo publication remains pending.
 
 **Repository:** https://github.com/kswisse/quantum-bath-dressed-equilibrium  
 **Author:** Nguyen Dinh Trong Khang  
-**Date:** 2026-12-27
+**Date:** 2026-12-27 (decision brief); 2026-12-28 (approval recorded)
 
-Public repository visibility is **not** a license. Without an explicit license, the default copyright rules apply: others may view and fork the repository on GitHub under GitHub's terms, but they do not receive a general grant to reuse, modify, or redistribute the content.
+Public repository visibility is **not** a license. The licenses below are an explicit grant from the author. The software and the research materials use different licenses, and third-party material is excluded.
 
 ## 1. What is being licensed
 
@@ -83,35 +83,35 @@ The dependency licenses do not force the author's own code, manuscript, or data 
 - **Literature metadata:** `literature/crossref_raw.json`, `openalex_raw.json`, `literature_matrix.csv`, and `references.bib` store bibliographic facts and metadata from Crossref/OpenAlex and the cited works. The cited papers remain under their own rights. The release does not redistribute their full texts.
 - **Code and text generated for this project:** the author should confirm that all code and text are their own work. No third-party source code was copied into the standalone solver.
 
-## 5. Recommended coherent configuration
+## 5. Approved configuration (implemented 2026-12-28)
 
-The following is a recommendation only. Do not apply it until the author explicitly confirms it.
+The author approved the following mixed configuration. It replaces the earlier recommendation (which suggested CC0 1.0 for data).
 
-1. **Software:** **MIT License** for the Python source, tests, build scripts, and metadata helpers. Choose **Apache 2.0** instead if the author wants an express patent grant.
-2. **Manuscript and figures:** **CC BY 4.0** for `manuscript/research_paper.pdf`, `manuscript/research_paper.docx`, and the seven figures.
-3. **Numerical data and result tables:** **CC0 1.0** for `data/`, `results/`, and `provenance_matrix.csv`, so others can reuse and verify the data with minimal friction. If the author wants mandatory attribution for data, use **CC BY 4.0** for data instead.
-4. **Documentation and metadata:** **CC BY 4.0** for the README, reproducibility notes, and supporting text, or the same license as the manuscript.
-5. **Dependencies:** keep their own licenses. Do not state or imply that the project license relicenses NumPy, SciPy, Matplotlib, or the other dependencies.
+1. **Software — MIT License (`LICENSE`):** applies only to `src/**/*.py`, `tests/**/*.py`, `environment/*.py`, `literature/*.py`, `manuscript/build_manuscript.py`, and `pyproject.toml`. The license text includes an explicit scope statement limited to these paths.
+2. **Research materials — CC BY 4.0 (`LICENSE-CC-BY-4.0.md`):** applies to `manuscript/research_paper.pdf`, `manuscript/research_paper.docx`, `figures/`, `data/raw/`, `data/processed/`, `data/reference/`, `results/`, `provenance_matrix.csv`, original project and release documentation, environment metadata and dependency lock documentation, and repository configuration files. The file links to the official legal code: https://creativecommons.org/licenses/by/4.0/legalcode.
+3. **Third-party bibliographic source material — excluded:** `literature/crossref_raw.json`, `literature/openalex_raw.json`, `literature/literature_matrix.csv`, `literature/references.bib`, and `literature/openalex_verify.log`. Crossref/OpenAlex provider terms and third-party rights remain unaffected. The project does not claim ownership of cited works or third-party metadata.
+4. **Dependencies:** NumPy, SciPy, Matplotlib, python-docx, reportlab, pillow, and related packages keep their own licenses and notices. They are not relicensed.
 
-Recommended files after approval:
+Files created:
 
 ```text
-LICENSE                         # MIT text for software (or Apache-2.0)
-LICENSE-CC-BY-4.0.md            # manuscript, figures, documentation
-LICENSE-CC0-1.0.md              # numerical data and result tables
-README.md                       # licensing table that maps paths to licenses
+LICENSE                         # MIT text, software paths only
+LICENSE-CC-BY-4.0.md            # CC BY 4.0 scope for research materials
+README.md                       # mixed-license scope map (section "Licensing")
 ```
 
-A clear README mapping is important because one repository mixes code, paper, figures, and data. Do not apply a single license to everything unless the author explicitly wants that.
+The README licensing table is the authoritative path-level scope map. No single license is applied to all files. No `.zenodo.json` is added because it could incorrectly assign one license to the whole mixed-license repository; the eventual Zenodo record must declare both MIT and CC BY 4.0.
 
-## 6. Author decision checklist
+## 6. Author decision record
 
-- [ ] I confirm that I own or have permission to license all code, text, figures, data, and metadata in this repository.
-- [ ] I have chosen the software license: `MIT` / `Apache-2.0` / `BSD-3-Clause` / other: __________.
-- [ ] I have chosen the manuscript and figure license: `CC BY 4.0` / `CC BY-NC 4.0` / other: __________.
-- [ ] I have chosen the numerical data license: `CC0 1.0` / `CC BY 4.0` / `CC BY-NC 4.0` / other: __________.
-- [ ] I have chosen the documentation and metadata license: `CC BY 4.0` / other: __________.
-- [ ] I understand that without a license, public visibility does not grant general reuse rights.
-- [ ] I authorize creation of the selected license files and the README licensing table.
+Approved by the author for this repository on 2026-12-28:
 
-Until this checklist is completed, the licensing task remains **pending** and no license file should be added.
+- [x] Ownership or permission confirmed for the code, text, figures, data, and metadata in this repository, except excluded third-party material.
+- [x] Software license selected: **MIT License** (scope limited to the listed software paths).
+- [x] Manuscript and figure license selected: **CC BY 4.0**.
+- [x] Numerical data and result tables license selected: **CC BY 4.0**.
+- [x] Documentation, environment metadata, and dependency lock documentation license selected: **CC BY 4.0**.
+- [x] Third-party bibliographic source material explicitly excluded.
+- [x] Authorized creation of `LICENSE`, `LICENSE-CC-BY-4.0.md`, and the README licensing table.
+
+The repository licensing task is **complete**. Zenodo publication, DOI assignment, and any GitHub Release or tag remain **pending** and require separate explicit authorization.

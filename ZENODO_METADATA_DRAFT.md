@@ -1,6 +1,6 @@
 # Zenodo Metadata Draft
 
-**Status:** DRAFT ONLY. No Zenodo upload, no record, no DOI. The license is pending author selection. Do not publish this draft as a record without explicit authorization.
+**Status:** DRAFT ONLY. No Zenodo upload, no record, no DOI. Repository licensing is complete (MIT for software paths, CC BY 4.0 for research materials). Zenodo publication is still pending explicit authorization. Do not publish this draft as a record without explicit authorization.
 
 ## Core metadata
 
@@ -37,7 +37,7 @@ This release contains a reproducible computational study of bath-dressed equilib
 
 The study quantifies discretization convergence for bath modes from 16 to 128 and compares the chain and triangle under three coupling-normalization protocols. It also audits a stability diagnostic from an earlier Q-Box run, finding that the reported smallest full-stiffness eigenvalue is the squared lowest bath quadrature frequency rather than a system-stability measure. The standalone implementation reproduces the archived 32-mode baseline with zero absolute difference across 12 comparison observables.
 
-Independent checks use a continuum Matsubara sum, an alternative Gauss-Laguerre bath discretization, a two-oscillator Fock benchmark without a bath, a high-temperature expansion, symmetry limits, the zero-coupling limit, and weak-coupling scaling. The release includes the manuscript in PDF and DOCX, source code, 36 raw cases, processed data, result tables, seven figures, a 31-entry literature matrix, BibTeX references, provenance matrix, tests, and SHA-256 checksums. Fixed safety limits are enforced: CPU only, at most two numerical threads, below-normal process priority, at least 8 GiB available RAM before computation, at most 128 bath modes per reservoir, one numerical job at a time (including a cross-process exclusive lock shared by worker and validation entry points), and a 60 s timeout.
+Independent checks use a continuum Matsubara sum, an alternative Gauss-Laguerre bath discretization, a two-oscillator Fock benchmark without a bath, a high-temperature expansion, symmetry limits, the zero-coupling limit, and weak-coupling scaling. The release includes the manuscript in PDF and DOCX, source code, 36 raw cases, processed data, result tables, seven figures, provenance matrix, tests, and SHA-256 checksums. A 31-entry literature matrix and BibTeX references remain in the GitHub repository as third-party bibliographic material; they are excluded from this Zenodo package and from the project licenses. Fixed safety limits are enforced: CPU only, at most two numerical threads, below-normal process priority, at least 8 GiB available RAM before computation, at most 128 bath modes per reservoir, one numerical job at a time (including a cross-process exclusive lock shared by worker and validation entry points), and a 60 s timeout.
 
 The existence of bath-induced equilibrium correlations in coupled harmonic systems is already established in prior literature. This work does not claim a new physical mechanism or priority. Its contribution is a quantitative finite-bath convergence, topology-normalization, and numerical-validation audit within the investigated model and parameter range.
 
@@ -63,18 +63,20 @@ No funding information is documented in the package. Do not invent funding, gran
 
 No Zenodo DOI exists yet. Add a DOI only after Zenodo assigns one.
 
-## License options (pending author decision)
+## Licenses and rights (approved mixed configuration)
 
-The author has not selected a license. Public GitHub visibility is not a license.
+The repository uses a mixed-license configuration, approved by the author on 2026-12-28. The eventual Zenodo record must declare **both** licenses under its licenses and rights information. Do not apply a single license to all files.
 
-Suggested coherent configuration from `LICENSE_DECISION_BRIEF.md`:
+| Material | License |
+|---|---|
+| Software: `src/**/*.py`, `tests/**/*.py`, `environment/*.py`, `literature/*.py`, `manuscript/build_manuscript.py`, `pyproject.toml` | **MIT** (`LICENSE`) |
+| Manuscript (`manuscript/research_paper.pdf`, `manuscript/research_paper.docx`), `figures/`, `data/raw/`, `data/processed/`, `data/reference/`, `results/`, `provenance_matrix.csv`, project and release documentation, environment metadata and dependency lock documentation | **CC BY 4.0** (`LICENSE-CC-BY-4.0.md`; legal code: https://creativecommons.org/licenses/by/4.0/legalcode) |
+| `literature/crossref_raw.json`, `literature/openalex_raw.json`, `literature/literature_matrix.csv`, `literature/references.bib`, `literature/openalex_verify.log` | **Excluded third-party bibliographic material**; provider terms and third-party rights remain unaffected |
+| Third-party Python dependencies | Their own licenses and notices; not relicensed by this repository |
 
-- Software: MIT License (or Apache 2.0 for an express patent grant).
-- Manuscript and figures: CC BY 4.0.
-- Numerical data and result tables: CC0 1.0 (or CC BY 4.0 if attribution is required for data).
-- Documentation and metadata: CC BY 4.0.
+Zenodo supports mixed-license deposits. Add both MIT and CC BY 4.0 to the record's license fields and state the path-level scope in the description or in the README licensing table. Reference: https://help.zenodo.org/docs/deposit/describe-records/licenses/
 
-Zenodo requires a license selection before publication. For a mixed package, choose the record license that matches the author's decision and explain the path-level licenses in the description or a README licensing table. Do not set a license field until the author confirms.
+No `.zenodo.json` is included in the repository. A single-license `.zenodo.json` would incorrectly assign one license to the whole mixed-license package.
 
 ## Citation draft (no DOI yet)
 
@@ -86,23 +88,71 @@ Replace the bracketed type with the final Zenodo resource type. Add the assigned
 
 - `manuscript/research_paper.pdf`
 - `manuscript/research_paper.docx`
+- `manuscript/build_manuscript.py`
 - `src/` (standalone simulation, validation, and analysis source)
+- `tests/test_research_package.py` (archived research test suite only; the packaging-tool tests are GitHub-only)
+- `pyproject.toml`
 - `data/raw/`, `data/processed/`, `data/reference/`
 - `results/`
 - `figures/`
-- `literature/`
+- `literature/build_literature.py`, `literature/verify_crossref.py`, `literature/verify_openalex.py` (MIT-licensed literature audit scripts only)
 - `provenance_matrix.csv`
 - `README.md`, `REPRODUCIBILITY.md`, `SCIENTIFIC_LIMITATIONS.md`, `CHANGELOG.md`
-- `FINAL_QA_REPORT.md`, `LICENSE_DECISION_BRIEF.md`, `ZENODO_RELEASE_CHECKLIST.md`
-- `environment/requirements-lock.txt`, `environment/environment_info.json`, `environment/checksums_sha256.txt`
-- `tests/`
-- `pyproject.toml`
+- `LICENSE`, `LICENSE-CC-BY-4.0.md`
+- `FINAL_QA_REPORT.md`, `FINAL_TECHNICAL_AUDIT_REPORT.md`, `LICENSE_DECISION_BRIEF.md`, `ZENODO_RELEASE_CHECKLIST.md`, `ZENODO_METADATA_DRAFT.md`
+- `environment/requirements-lock.txt`, `environment/environment_info.json`, `environment/checksums_sha256.txt`, `environment/collect_environment.py`
+- `.gitignore`, `.gitattributes`
+
+All files in this list are covered by one of the two project licenses in the table above: the software paths are MIT, and the research materials and documentation are CC BY 4.0.
+
+The exact 163-file package allowlist is stored in `environment/build_zenodo_package.py` as the static `ALLOWED_FILES` list. The builder does not include files recursively by directory. A new file in a package directory causes the build to fail until it is reviewed and added to that static list.
+
+### Files excluded from the Zenodo package
+
+The following five third-party bibliographic files stay in the GitHub repository. They are **not** part of the intended Zenodo package. The package must not include them, must not claim ownership of them, and must not apply either project license to them.
+
+1. `literature/crossref_raw.json`
+2. `literature/openalex_raw.json`
+3. `literature/literature_matrix.csv`
+4. `literature/references.bib`
+5. `literature/openalex_verify.log`
+
+Their provider terms and third-party rights remain unaffected. Do not upload the whole `literature/` directory; include only the three `.py` scripts listed above.
+
+The release archive also contains `ZENODO_PACKAGE_SHA256SUMS.txt` at its root. This manifest is generated from the actual archive contents. It is not a repository file and is not listed above.
+
+### Files kept in GitHub only (packaging tools)
+
+The packaging-tool implementation `environment/build_zenodo_package.py` and its tests `tests/test_zenodo_package.py` stay in the GitHub repository and are not added to the archive. They are release engineering utilities, not part of the research archive. The archived test suite (`tests/test_research_package.py`) is self-contained and does not import the packaging tool.
 
 A release archive should preserve the repository layout and the `.gitattributes` byte-preservation rule so the checksums remain valid.
 
+## Package build and verification
+
+Use the strict file-level allowlist builder `environment/build_zenodo_package.py` (MIT-licensed). It uses the Python standard library only. Building the archive does not upload or publish anything to Zenodo. The archive contains exactly the 163 allowlisted source files plus the root manifest `ZENODO_PACKAGE_SHA256SUMS.txt`. The packaging-tool implementation and its tests remain GitHub-only.
+
+- List the exact files that would enter the archive:  
+  `python environment/build_zenodo_package.py --list`
+- Build the deterministic ZIP at a path outside the repository:  
+  `python environment/build_zenodo_package.py --build /path/outside/repo/qbox-zenodo.zip`
+- Verify the archive allowlist, the five exclusions, and the archive manifest:  
+  `python environment/build_zenodo_package.py --verify /path/outside/repo/qbox-zenodo.zip`
+- Show usage: `python environment/build_zenodo_package.py --help`
+
+The builder fails closed when a required file is missing, a symlink is found, an excluded or unapproved file is found, a new file appears in a package directory without being added to the static allowlist, a checksum fails, or the output path is inside the source repository. Repeated builds produce byte-identical archives with fixed timestamps, sorted entries, and normalized permissions.
+
+### Two checksum manifests
+
+- `environment/checksums_sha256.txt` (repository-wide) verifies the complete GitHub repository, including the five third-party literature files. Keep it unchanged as a repository manifest. It cannot independently verify the reduced Zenodo archive.
+- `ZENODO_PACKAGE_SHA256SUMS.txt` (archive-specific) is inside the ZIP at its root. It verifies only the files in the Zenodo archive. After extraction, run `sha256sum -c ZENODO_PACKAGE_SHA256SUMS.txt` from the extracted root.
+
 ## Pre-upload checks
 
-- Confirm the license selection with the author.
+- Do not treat package creation as publication: the builder only writes a local ZIP file.
+- Declare both MIT and CC BY 4.0 in the Zenodo licenses and rights information, with the path-level scope.
+- Build the archive with `environment/build_zenodo_package.py --build` to a path outside the repository, then run `--verify` on that archive and confirm `VERIFY_OK`.
+- Verify that none of the five excluded third-party files (`literature/crossref_raw.json`, `literature/openalex_raw.json`, `literature/literature_matrix.csv`, `literature/references.bib`, `literature/openalex_verify.log`) is in the archive before upload.
+- Keep excluded third-party literature material under its own provider terms; do not claim ownership of cited works or third-party metadata.
 - Confirm the final version label and release date.
 - Confirm the resource type.
 - Confirm the author affiliation and any funding, or leave them blank.

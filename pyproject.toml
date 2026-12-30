@@ -14,6 +14,5 @@ dependencies = [
     "reportlab==5.2.0",
 ]
 
-# License is intentionally not declared here. See LICENSE_DECISION_BRIEF.md.
-# The author must choose software and research-material licenses before a
-# LICENSE file is added.
+# This file is software and is licensed under the MIT License in LICENSE.
+# Research materials use CC BY 4.0; see README.md, "Licensing".
