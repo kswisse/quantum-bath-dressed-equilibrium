@@ -1,13 +1,15 @@
 """Build the Q-Box research manuscript (DOCX and PDF) from package results.
 
 Author: Nguyen Dinh Trong Khang
-Release: 1.0.0
+Release: 1.0.0 release candidate
 """
 from __future__ import annotations
 
 import csv
+import io
 import json
 import re
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -142,6 +144,42 @@ def symp(r):
     return get(r, "min_system_symplectic_eigenvalue")
 
 
+def k_over_nu2(topo_name, n):
+    r = C[(topo_name, n)]
+    return get(r, "min_full_stiffness_eigenvalue") / (get(r, "lowest_bath_frequency") ** 2)
+
+
+ratio_c16, ratio_t16 = k_over_nu2("chain", 16), k_over_nu2("triangle", 16)
+ratio_c96, ratio_t96 = k_over_nu2("chain", 96), k_over_nu2("triangle", 96)
+ratio_c128, ratio_t128 = k_over_nu2("chain", 128), k_over_nu2("triangle", 128)
+
+CS_ALL = {(r["topology"], r["parameter_value"]): r for r in S["coupling_strength_n96"]}
+R64_ALL = {(r["topology"], r["parameter_value"]): r
+           for r in S["coupling_strength_n64_robustness"]}
+cp_ratio = {tok: max_off(CS_ALL[("chain", tok)]) / float(tok) for tok in ("0.25", "1.0", "2.0")}
+tr_ratio = {tok: max_off(CS_ALL[("triangle", tok)]) / float(tok) for tok in ("0.25", "1.0", "2.0")}
+cp_drop = 100.0 * (cp_ratio["0.25"] - cp_ratio["2.0"]) / cp_ratio["0.25"]
+tr_drop = 100.0 * (tr_ratio["0.25"] - tr_ratio["2.0"]) / tr_ratio["0.25"]
+
+d3_abs, d3_rel = [], []
+d3_pair_rel = []
+for _topo in ("chain", "triangle"):
+    for _s in ("0.5", "1.0", "2.0"):
+        _x64 = get(R64_ALL[(_topo, _s)], "max_abs_offdiagonal_deltaC")
+        _x96 = get(CS_ALL[(_topo, _s)], "max_abs_offdiagonal_deltaC")
+        d3_abs.append(abs(_x64 - _x96))
+        d3_rel.append(abs(_x64 - _x96) / abs(_x96))
+        for _key in ("deltaC_12", "deltaC_13", "deltaC_23"):
+            _p64 = get(R64_ALL[(_topo, _s)], _key)
+            _p96 = get(CS_ALL[(_topo, _s)], _key)
+            d3_pair_rel.append((abs(_p64 - _p96) / abs(_p96), _topo, _key, _s, abs(_p64 - _p96)))
+_d3_pair_max = max(d3_pair_rel)
+
+d5_other = [get(RC[("chain", 128)], k) for k in ("rel_diff_deltaC_12", "rel_diff_deltaC_23")] + [
+    get(RC[("triangle", 128)], k) for k in ("rel_diff_deltaC_12", "rel_diff_deltaC_13", "rel_diff_deltaC_23")
+]
+d5_bound = max(d5_other)
+
 # ----------------------------------------------------------------------------
 # Content blocks
 # ----------------------------------------------------------------------------
@@ -181,11 +219,12 @@ def bullet(t):
     blocks.append(("bullet", t))
 
 
-def eq(t):
-    for line in t.split("||"):
-        line = line.strip()
-        if line:
-            blocks.append(("eq", line))
+def eq(t, number=None):
+    blocks.append(("eq", dict(kind="math", tex=t, number=number)))
+
+
+def eq_matrix(prefix, rows, number=None):
+    blocks.append(("eq", dict(kind="matrix", prefix=prefix, rows=rows, number=number)))
 
 
 def caption(t):
@@ -208,7 +247,7 @@ def figure(fname, cap, width_cm=16.5):
 title("Bath-Dressed Equilibrium Correlations in Finite Three-Site Harmonic Networks: A Convergence, Topology-Normalization, and Validation Audit")
 subtitle("A finite-discretized Gaussian equilibrium Caldeira-Leggett study of chain and triangle oscillator networks")
 author("Nguyen Dinh Trong Khang")
-date("Q-Box Research Release 1.0.0 - 26 December 2026")
+date("Q-Box Research Release Candidate 1.0.0 - 26 December 2026")
 
 h1("Abstract")
 para(
@@ -274,7 +313,9 @@ para(
     "honestly. Section 3 defines the model and Section 4 gives the equations. Section 5 describes the numerical "
     "methods, safety limits, and independent validation benchmarks. Section 6 lists the computational experiments. "
     "Section 7 reports the results, Section 8 discusses them, Section 9 states the limitations, and Section 10 "
-    "concludes. All tables and figures in this manuscript are generated from files in this release package."
+    "concludes. All quantitative tables and figures in this manuscript are generated from result files included in this "
+    "release package. Table 1 is a narrative summary built from the cited primary works; its detailed machine-readable "
+    "literature matrix is available in the GitHub repository only and is not part of the Zenodo archive."
 )
 
 # ----------------------------------------------------------------------------
@@ -286,6 +327,8 @@ para(
     "The exact elimination of a linear harmonic bath was established by Feynman and Vernon " + cite("feynman1963") +
     " through the influence functional, and applied to dissipative quantum tunnelling and Brownian motion with the "
     "Ohmic spectral density and counterterm by Caldeira and Leggett " + cite("caldeira1983annals", "caldeira1983physica") + ". "
+    "The equivalent independent-oscillator bath representation and its quantum Langevin equation were developed by "
+    "Ford, Lewis and O'Connell " + cite("ford1988") + ". "
     "Grabert, Schramm and Ingold " + cite("grabert1988") + " and Hu, Paz and Zhang " + cite("hu1992") + " derived exact "
     "Gaussian master equations for quantum Brownian motion. The same Gaussian covariance structure is used in open "
     "harmonic networks " + cite("dhar2008", "depute2007", "hilt2011", "rieder1967") + " and in quantum thermodynamics of "
@@ -300,8 +343,9 @@ para(
     "networks. Manzano and Zambrini " + cite("manzano2013") + " analyze dissipation-avoiding subspaces in a three-oscillator system. Methods for simulating "
     "finite-memory or finite-bath Gaussian models include chain-mapping and pseudomode approaches " + cite("tamascelli2018", "chin2010", "prior2010", "plenio2008") + ". "
     "Gaussian covariance and entanglement measures are reviewed in " + cite("weedbrook2012", "adesso2014", "simon1994") + ". "
-    "The full metadata of all 31 references was verified against Crossref and OpenAlex on 25 December 2026 "
-    "(literature/literature_matrix.csv)."
+    "The full metadata of all 31 references was verified against Crossref and OpenAlex on 25 December 2026. "
+    "The detailed literature matrix and BibTeX database remain in the GitHub repository but are not included in the "
+    "Zenodo archive because they contain third-party bibliographic material."
 )
 para(
     "Two further works on finite-temperature harmonic networks with multiple baths, references " + cite("timofeev2022", "burke2024", "du2025", "henkel2021", "hsiang2022") +
@@ -316,7 +360,7 @@ para(
 
 table(
     "T1",
-    "Table 1. Closest prior art and overlap with the present contribution. Reference numbers match Section 2 and the reference list.",
+    "Table 1. Closest prior art and overlap with the present contribution. Reference numbers match Section 2 and the reference list. The table is a narrative summary built from the cited primary works; the machine-readable literature matrix is GitHub-only and is not part of the Zenodo archive.",
     ["Work", "System", "Bath", "Main contribution", "Overlap / difference from present work"],
     [
         ["Feynman & Vernon (1963) " + cite("feynman1963"), "General linear quantum system", "Continuum harmonic bath", "Influence functional; exact bath elimination",
@@ -325,7 +369,7 @@ table(
          "Shared Hamiltonian convention; single site, not a three-site network."],
         ["Grabert et al. (1988); Hu et al. (1992) " + cite("grabert1988", "hu1992"), "Quantum Brownian particle", "Continuum Ohmic / general bath", "Exact Gaussian master equations and covariance equations",
          "Shared covariance formalisms; no network topology or discrete-bath convergence study."],
-        ["Yeo & Shim (2025) " + cite("yeo2025"), "Coupled harmonic systems", "Multiple same-temperature baths", "Exact mean-force Gibbs-state covariances; skin-effect localization",
+        ["Yeo & Shim (2025) " + cite("yeo2025"), "Coupled harmonic systems", "Multiple baths at one temperature", "Exact mean-force Gibbs-state covariances; skin-effect localization",
          "Closest prior art: already predicts bath-induced pair correlations in multi-bath harmonic systems. Present work adds convergence, fair normalization, and audit."],
         ["Valido et al. (2013, 2015); Brenes et al. (2024) " + cite("valido2013a", "valido2013b", "valido2015", "brenes2024"), "Open harmonic networks and spin clusters", "Local structured reservoirs", "Gaussian entanglement, discord and steady-state correlations in networks",
          "Shared network-of-oscillators setting; present work is equilibrium, finite-discretized, and focused on numerical reliability."],
@@ -340,34 +384,35 @@ table(
 h1("3. Theoretical Model")
 para(
     "The model contains three system oscillators of unit mass and bare frequency omega_0 = 1, with coordinates "
-    "q = (q_1, q_2, q_3)^T and momenta p. The system potential is quadratic,"
+    "q = (q_1, q_2, q_3)^T and momenta p. The system potential is quadratic (Eq. 1),"
 )
-eq("V_sys(q) = (1/2) q^T K_sys q,   K_sys = omega_0^2 I + K_int,")
+eq(r"V_{\mathrm{sys}}(q) = \frac{1}{2} q^{T} K_{\mathrm{sys}} q, \qquad K_{\mathrm{sys}} = \omega_0^{2} I + K_{\mathrm{int}}", 1)
 para(
-    "where K_int is the topology matrix. For the chain (edges 1-2 and 2-3, no 1-3 edge),"
+    "where K_int is the topology matrix. For the chain (edges 1-2 and 2-3, no 1-3 edge), Eq. (2) applies:"
 )
-eq("K_int^chain = kappa * [[1, -1, 0], [-1, 2, -1], [0, -1, 1]].")
-para("For the triangle (edges 1-2, 2-3 and 1-3),")
-eq("K_int^triangle = kappa * [[2, -1, -1], [-1, 2, -1], [-1, -1, 2]].")
+eq_matrix(r"K_{\mathrm{int}}^{\mathrm{chain}} = \kappa", [["1", "-1", "0"], ["-1", "2", "-1"], ["0", "-1", "1"]], 2)
+para("For the triangle (edges 1-2, 2-3 and 1-3), Eq. (3) applies:")
+eq_matrix(r"K_{\mathrm{int}}^{\mathrm{triangle}} = \kappa", [["2", "-1", "-1"], ["-1", "2", "-1"], ["-1", "-1", "2"]], 3)
 para(
     "Each site i is coupled to its own reservoir of n_b harmonic modes with frequencies nu_{i,k} and coordinates x_{i,k}. "
-    "The total Hamiltonian is the Caldeira-Leggett form,"
+    "The total Hamiltonian is the Caldeira-Leggett form (Eq. 4),"
 )
-eq("H = (1/2) p^T p + (1/2) q^T K_sys q || + sum_{i,k} [ p_{i,k}^2 / 2 + (1/2) nu_{i,k}^2 (x_{i,k} - (c_{i,k}/nu_{i,k}^2) q_i)^2 ].")
+eq(r"H = \frac{1}{2} p^{T} p + \frac{1}{2} q^{T} K_{\mathrm{sys}} q + \sum_{i,k} \left[ \frac{p_{i,k}^{2}}{2} + \frac{1}{2} \nu_{i,k}^{2} \left( x_{i,k} - \frac{c_{i,k}}{\nu_{i,k}^{2}} q_i \right)^{2} \right]", 4)
 para(
     "Expanding the square gives the bath potential (1/2) nu^2 x^2, the bilinear coupling -c q_i x_{i,k}, and the "
     "counterterm (1/2) q_i^2 sum_k c_{i,k}^2 / nu_{i,k}^2, which is added to the diagonal of K_sys. The spectral density "
-    "of each reservoir is Ohmic with an exponential cutoff,"
+    "of each reservoir is Ohmic with an exponential cutoff (Eq. 5),"
 )
-eq("J(nu) = eta_i nu exp(-nu / cutoff),   with cutoff = 6.0,   nu in [0, nu_max],   nu_max = 60.0.")
+eq(r"J(\nu) = \eta_i \nu e^{-\nu/\omega_c}, \qquad \omega_c = 6.0, \qquad \nu \in [0, \nu_{\mathrm{max}}], \qquad \nu_{\mathrm{max}} = 60.0", 5)
 para(
-    "The coupling constants are fixed by the standard discretization rule c_{i,k}^2 = (2/pi) J(nu_{i,k}) nu_{i,k} w_k, "
+    "The coupling constants are fixed by the standard discretization rule (Eq. 6), "
     "where nu_{i,k} and w_k are Gauss-Legendre nodes and weights on [0, nu_max]. The reservoirs are independent: "
     "reservoir i couples only to site i. Bath coupling strengths eta_i are asymmetric unless stated otherwise. Three "
     "coupling patterns at fixed total sum_i eta_i = 0.13 are used: symmetric (0.043333, 0.043333, 0.043333), moderate "
     "(0.01, 0.04, 0.08) and strong (0.005, 0.035, 0.09). The default inverse temperature is beta = 2.0, and "
     "hbar = k_B = 1."
 )
+eq(r"c_{i,k}^{2} = \frac{2}{\pi} J(\nu_{i,k}) \nu_{i,k} w_k", 6)
 
 table(
     "T2",
@@ -385,7 +430,7 @@ table(
         ["Edge spring (protocol B1)", "kappa", "chain 0.225 (2 edges), triangle 0.15 (3 edges)", "Equal total edge spring 0.45"],
         ["Edge spring (protocol B2)", "kappa", "chain 0.201246, triangle 0.15", "Equal interaction Frobenius norm"],
         ["Spectral density", "J(nu)", "eta_i nu exp(-nu/cutoff)", "Ohmic with exponential cutoff"],
-        ["Discretization rule", "c_k^2", "(2/pi) J(nu_k) nu_k w_k", "Gauss-Legendre on [0, nu_max]"],
+        ["Discretization rule", "c_{i,k}^2", "(2/pi) J(nu_{i,k}) nu_{i,k} w_k", "Gauss-Legendre on [0, nu_max]; per site i and mode k"],
     ],
     [1.45, 0.85, 2.05, 2.15],
 )
@@ -398,47 +443,75 @@ h1("4. Mathematical Formulation")
 h2("4.1 Total stiffness and elimination of the bath")
 para(
     "At fixed temperature T = 1/beta, the equilibrium state of the quadratic Hamiltonian is Gaussian. Let q_tot = (q, x) "
-    "collect system and bath coordinates. The total potential is (1/2) q_tot^T K_full q_tot, where"
+    "collect system and bath coordinates. The total potential is (1/2) q_tot^T K_full q_tot, with the block form of Eq. (7),"
 )
-eq("K_full = [[K_sys + diag(Sigma_i), -C], [-C^T, diag(nu_i^2)]], || Sigma_i = sum_k c_{i,k}^2 / nu_{i,k}^2.")
+eq_matrix(r"K_{\mathrm{full}} =", [[r"K_{\mathrm{sys}} + \mathrm{diag}(\Lambda_i)", "-V"], [r"-V^{T}", r"\mathrm{diag}(\nu_i^{2})"]], 7)
 para(
-    "Here C is block diagonal: block i connects site i to its own bath modes with entries c_{i,k}. Because C is block "
-    "diagonal, integrating out the bath is equivalent to taking the Schur complement of the bath block:"
+    "where V is the system-bath coupling block and Lambda_i is the static counterterm of Eq. (8)."
 )
-eq("K_eff = K_sys + diag(Sigma) - C diag(nu^{-2}) C^T = K_sys.")
+eq(r"\Lambda_i = \sum_k \frac{c_{i,k}^{2}}{\nu_{i,k}^{2}}", 8)
 para(
-    "This identity is exact: the counterterm cancels the static bath-induced shift. This is a short derivation (D1) "
+    "The coupling block V is block diagonal: block i connects site i to its own bath modes with entries c_{i,k}. "
+    "Because V is block diagonal, integrating out the bath is equivalent to taking the Schur complement of the bath "
+    "block with respect to the system block, Eq. (9):"
+)
+eq(r"K_S = K_{\mathrm{sys}} + \mathrm{diag}(\Lambda) - V\,\mathrm{diag}(\nu^{-2})\,V^{T} = K_{\mathrm{sys}}", 9)
+para(
+    "Here K_S is the Schur-complement (effective static) stiffness; it is not the full thermal stiffness matrix K_full. "
+    "This identity is exact: the counterterm cancels the static bath-induced shift. This is a short derivation "
     "of a standard result " + cite("feynman1963", "caldeira1983annals", "grabert1988") + ", not a new result, and it is "
     "checked numerically in every case through min_schur_complement_eigenvalue and the residual "
-    "||K_eff - K_sys||. The physical system stiffness is therefore K_sys, whose eigenvalues are positive in all cases."
+    "||K_S - K_sys||. The physical system stiffness is therefore K_sys, whose eigenvalues are positive in all cases."
 )
 h2("4.2 Equilibrium covariance")
 para(
     "For a quadratic Hamiltonian with positive stiffness matrix K and mass matrix M (here M = I), the classical "
-    "covariance is k_B T K^{-1}, and the quantum covariance is"
+    "covariance is k_B T K^{-1}. The quantum covariance of the full system-plus-bath coordinates is given by "
+    "Eq. (10) and Eq. (11), with the symmetrized definitions Q_ij = (1/2)<q_i q_j + q_j q_i> and "
+    "P_ij = (1/2)<p_i p_j + p_j p_i>, so the covariance matrices are symmetric."
 )
-eq("Q = (1/2) <q q^T + q^T q> = (1/2) K_eff^{-1/2} coth(beta K_eff^{1/2} / 2), || P = (1/2) K_eff^{1/2} coth(beta K_eff^{1/2} / 2),")
+eq(r"Q_{ij} = \frac{1}{2}\langle q_i q_j + q_j q_i\rangle = \frac{1}{2}\left[ K_{\mathrm{full}}^{-1/2} \coth\left(\frac{\beta K_{\mathrm{full}}^{1/2}}{2}\right) \right]_{ij}", 10)
+eq(r"P_{ij} = \frac{1}{2}\langle p_i p_j + p_j p_i\rangle = \frac{1}{2}\left[ K_{\mathrm{full}}^{1/2} \coth\left(\frac{\beta K_{\mathrm{full}}^{1/2}}{2}\right) \right]_{ij}", 11)
 para(
-    "with QP = (1/4) coth^2(beta K_eff^{1/2}/2) in the eigenbasis; cross blocks vanish. We write K_eff here for the "
-    "total stiffness used in the thermal Gaussian, i.e. the full K_full in the exact calculation. The reduced system "
-    "covariance is obtained from the system block of the full equilibrium covariance after bath elimination "
-    + cite("grabert1988", "hu1992", "yeo2025") + ". This is the same Gaussian equilibrium model as the original "
-    "Q-Box solver; it is not a Redfield or Lindblad master equation and it does not simulate time evolution."
+    "In the eigenbasis of the full stiffness matrix K_full, both Q and P are functions of K_full and are therefore "
+    "diagonal in the same basis; the position-momentum cross block vanishes. In that eigenbasis their product is "
+    "diagonal and satisfies Eq. (12),"
+)
+eq(r"Q P = \frac{1}{4}\coth^{2}\left(\frac{\beta K_{\mathrm{full}}^{1/2}}{2}\right)", 12)
+para(
+    "The reduced system covariance is obtained from the 3x3 system block of the full equilibrium covariance after bath "
+    "elimination " + cite("grabert1988", "hu1992", "yeo2025") + ". This is the same Gaussian equilibrium model as the "
+    "original Q-Box solver; it is not a Redfield or Lindblad master equation and it does not simulate time evolution."
 )
 para(
-    "The bath-induced shift is defined relative to the bare system covariance at the same temperature:"
+    "The local annihilation operators are defined in Eq. (13) with hbar = 1,"
 )
-eq("deltaC = C_with_bath - C_bare, || C = (1/2)(omega_0 Q + P/omega_0) - (1/2) I, || C_bare = (1/2)(omega_0 Q_0 + P_0/omega_0) - (1/2) I,")
+eq(r"a_i = \frac{\omega_0 q_i + i p_i}{\sqrt{2\omega_0}}", 13)
 para(
-    "where (Q, P) are the system block of the full bath-dressed covariance, (Q_0, P_0) are the bare-system covariance "
-    "matrices at the same beta, and omega_0 = 1 in all reported cases. C is a local-annihilator coherence matrix."
+    "and the coherence matrix is the normal-ordered expectation C_ij = <a_i† a_j> (row index i, column index j). "
+    "Expanding the product gives Eq. (14):"
+)
+eq(r"C_{ij} = \langle a_i^{\dagger} a_j\rangle = \frac{1}{2\omega_0}\left[ \omega_0^{2} Q_{ij} + P_{ij} + i\omega_0\left(\langle q_i p_j\rangle - \langle p_i q_j\rangle\right) \right]", 14)
+para(
+    "For this real quadratic Hamiltonian the equilibrium covariance has a vanishing symmetrized position-momentum cross "
+    "covariance, <{q_i,p_j}> = <{p_i,q_j}> = 0, and [q_i,p_j] = i delta_ij. Hence <q_i p_j> = i delta_ij/2 and "
+    "<p_i q_j> = -i delta_ij/2, so <q_i p_j> - <p_i q_j> = i delta_ij. Substitution into Eq. (14) gives Eq. (15):"
+)
+eq(r"C_{ij} = \frac{1}{2}\left(\omega_0 Q_{ij} + \frac{P_{ij}}{\omega_0}\right) - \frac{1}{2}\delta_{ij}, \qquad \delta C = C - C_{\mathrm{bare}}", 15)
+para(
+    "where (Q, P) are the system block of the bath-dressed covariance, (Q_0, P_0) are the bare-system covariance "
+    "matrices at the same beta, and omega_0 = 1 in all reported cases. C is the bath-dressed coherence matrix and "
+    "C_bare is the bare coherence matrix; deltaC is their difference. The matrix C is Hermitian because "
+    "(C_ij)* = <(a_i† a_j)†> = <a_j† a_i> = C_ji, and it is real symmetric in this model. The "
+    "numerical implementation evaluates Eq. (15) directly from the real symmetric system blocks Q and P, which is "
+    "consistent with the vanishing cross covariance stated above."
 )
 para(
     "We report the three off-diagonal entries deltaC_12, deltaC_13, deltaC_23, the diagonal entries, the maximum "
     "absolute off-diagonal shift max|deltaC_ij| and the Frobenius norm ||deltaC||_F. In all computed cases deltaC is "
     "real (max imaginary part 0.0), as required for a real symmetric Hamiltonian."
 )
-h2("4.3 Stability diagnostics and short derivation D2")
+h2("4.3 Stability diagnostics")
 para(
     "The archived Q-Box run reported min_full_stiffness_eigenvalue = lambda_min(K_full). This quantity is dominated by "
     "the smallest bath node: for Gauss-Legendre quadrature on [0, nu_max], nu_1 ~ nu_max * const / n_b^2, so "
@@ -458,7 +531,7 @@ h2("5.1 Solver implementation and audit")
 para(
     "The Q-Box finite-bath formulation was audited line by line. The audit confirmed that the counterterm is "
     "applied to the system diagonal, that the Ohmic spectral density is discretized with Gauss-Legendre nodes on "
-    "[0, nu_max], that the coupling rule c^2 = (2/pi) J(nu) nu w matches the standard Caldeira-Leggett convention, "
+    "[0, nu_max], that the coupling rule c_{i,k}^2 = (2/pi) J(nu_{i,k}) nu_{i,k} w_k matches the standard Caldeira-Leggett convention, "
     "and that the Schur complement equals K_sys. The audit identified one interpretational issue: "
     "min_full_stiffness_eigenvalue was presented as a stability indicator although it equals the lowest bath "
     "quadrature mode squared. No original source file, data file, or archived run was modified. For this public "
@@ -485,10 +558,19 @@ para(
     "src/simulation/run_experiments.py deduplicates cases, runs them sequentially through a fail-closed worker, and "
     "records timings and RAM in data/raw/case_index.json. The worker and solver validate the specification with the "
     "standard library only and enforce the 128-mode cap before NumPy/SciPy import or stiffness-matrix allocation; "
-    "non-integer, boolean, out-of-range, and non-finite parameters are refused. A non-blocking lock permits only "
-    "one worker at a time, and the worker starts its own 60 s watchdog timer in addition to the orchestrator "
-    "subprocess timeout. The independent validation script applies the same priority, RAM, thread, GPU, and "
-    "timeout preflight before numerical imports."
+    "non-integer, boolean, out-of-range, and non-finite parameters are refused. Two distinct one-job mechanisms "
+    "protect the numerical entry points. In-process thread synchronization: run_experiments.py holds a non-blocking "
+    "threading.Lock so one orchestrator process cannot launch two workers at once. Cross-process exclusive OS lock: "
+    "the worker entry point (worker_case.py) and the independent validation entry point (independent_validation.py) "
+    "acquire the same non-blocking OS-level exclusive lock on .runtime/numerical_job.lock before any numerical work "
+    "or NumPy/SciPy import. On Windows the lock is an exclusive byte-range lock through msvcrt; on POSIX it is "
+    "fcntl.flock. If another process owns the lock, the new process refuses with exit code 7 and does not import "
+    "NumPy/SciPy or allocate matrices. The operating system releases the lock when the process exits or crashes, "
+    "and the lock file is kept. Only Windows 11 was tested; the POSIX path is implemented but untested. The lock "
+    "coordinates only code that takes the same lock through these package entry points; it does not constrain "
+    "unrelated programs and cannot stop code that deliberately bypasses the entry points. The worker also starts "
+    "its own 60 s watchdog timer in addition to the orchestrator subprocess timeout. The independent validation "
+    "script applies the same priority, RAM, thread, GPU, and timeout preflight before numerical imports."
 )
 
 table(
@@ -502,7 +584,7 @@ table(
         ["Available RAM before each case", ">= 8.0 GiB (observed {:.2f} to {:.2f} GiB)".format(min(ram), max(ram)), "Stricter than original 4 GiB config"],
         ["Timeout per simulation", "60 s", "Orchestrator timeout plus worker watchdog"],
         ["Bath modes per reservoir", "max 128", "Enforced before matrix allocation"],
-        ["Concurrency", "1 worker process", "Sequential loop plus lock"],
+        ["Concurrency", "1 worker process", "Sequential loop; in-process thread lock plus cross-process OS lock; exit 7 on contention"],
         ["Cases run", "{} unique ({} listed, {} aliases)".format(n_cases, n_cases + n_alias, n_alias), "All status ok"],
         ["Total wall time", "{:.2f} s".format(total_wall_s), "{} to {}".format(index["started_utc"], index["finished_utc"])],
         ["Max single-case wall time", "{:.3f} s".format(max_wall), "Includes interpreter start and safety checks"],
@@ -543,6 +625,11 @@ bullet(
     "couplings and under end-site exchange, the zero-coupling limit, and weak-coupling linear scaling."
 )
 
+para(
+    "Symplectic eigenvalues are defined with the symplectic form Omega and the covariance Sigma = diag(Q, P) in Eq. (16):"
+)
+eq_matrix(r"\Omega =", [["0", r"\mathrm{I}"], [r"-\mathrm{I}", "0"]], 16)
+
 table(
     "T4",
     "Table 4. Error budget and tolerances used for the quantitative claims in this manuscript.",
@@ -554,7 +641,7 @@ table(
         ["Convergence 96 to 128, triangle", "max rel {}; deltaC_12 rel {}".format(sci(get(rt128, "rel_diff_max_abs_offdiagonal_deltaC"), 2), sci(get(rt128, "rel_diff_deltaC_12"), 2)), "Table 8"],
         ["n_b = 128 vs continuum Matsubara", "max abs diff in max|deltaC| = {} (chain), {} (triangle)".format(sci(d128_c, 2), sci(d128_t, 2)), "Table 14"],
         ["Gauss-Laguerre n_b = 128 vs continuum", "max abs diff = {} (chain), {} (triangle)".format(sci(glag128_c, 2), sci(glag128_t, 2)), "Table 14"],
-        ["Fock diagonalization vs Gaussian", "Q max diff {}; P max diff {}; truncation population {}".format(sci(fock["max_abs_Q_diff"], 2), sci(fock["max_abs_P_diff"], 2), sci(fock["truncation_high_level_population"], 2)), "Table 14"],
+        ["Fock diagonalization vs Gaussian", "Q max diff {}; P max diff {}; truncation population {}".format(sci(fock["max_abs_Q_diff"], 2), sci(fock["max_abs_P_diff"], 2), sci(fock["truncation_high_level_population"], 2)), "Table 15"],
         ["High-T expansion relative error (beta = 0.001)", "{} (chain), {} (triangle)".format(sci(ht["chain"]["max_abs_deltaC_analytic_relative_error"], 2), sci(ht["triangle"]["max_abs_deltaC_analytic_relative_error"], 2)), "Table 15"],
         ["Symmetry residual (equal eta)", "{} (chain), {} (triangle)".format(sci(sym["chain_symmetric_eta"]["max_pair_difference"], 2), sci(sym["triangle_symmetric_eta"]["max_pair_difference"], 2)), "Table 15"],
         ["Weak-coupling linearity (s = 0.125 to 1)", "ratio max|deltaC|/s changes by {:.2f}%".format(100 * weak_drop), "Table 15"],
@@ -630,13 +717,16 @@ h2("7.2 Bath-discretization convergence")
 para(
     "Table 7 lists the convergence scan. At n_b = 16 the lowest bath mode is nu_1 = {:.4f}, and lambda_min(K_full) = "
     "{:.4f}; both decrease rapidly with n_b, reaching nu_1 = {:.5f} and lambda_min(K_full) = {:.3e} at n_b = 128. "
-    "The ratio lambda_min(K_full)/nu_1^2 is 1 to machine precision, confirming the audit finding of Section 4.3. The "
+    "The ratio lambda_min(K_full)/nu_1^2 approaches 1 as n_b increases but is not exactly 1 at finite n_b: it is "
+    "{:.5f} (chain) and {:.5f} (triangle) at n_b = 16, {:.5f} and {:.5f} at n_b = 96, and {:.5f} and {:.5f} at "
+    "n_b = 128. Thus lambda_min(K_full) is dominated by nu_1^2 but retains a finite-n_b coupling correction that "
+    "vanishes as n_b grows, consistent with Section 4.3. The "
     "Schur-complement minimum eigenvalue stays at 1.0 (K_sys has unit diagonal and eigenvalues above 0.7), and the "
     "minimum system symplectic eigenvalue is 0.6037 (chain) and 0.6016 (triangle), well above 0.5. Thus the physical "
     "state is stable at every n_b, even when lambda_min(K_full) is small.".format(
         get(c16, "lowest_bath_frequency"), get(c16, "min_full_stiffness_eigenvalue"),
-        get(c128, "lowest_bath_frequency"), get(c128, "min_full_stiffness_eigenvalue"))
-)
+        get(c128, "lowest_bath_frequency"), get(c128, "min_full_stiffness_eigenvalue"),
+        ratio_c16, ratio_t16, ratio_c96, ratio_t96, ratio_c128, ratio_t128))
 conv_rows = []
 for topo_name, n in (("chain", 16), ("chain", 32), ("chain", 64), ("chain", 96), ("chain", 128),
                      ("triangle", 16), ("triangle", 32), ("triangle", 64), ("triangle", 96), ("triangle", 128)):
@@ -664,7 +754,7 @@ para(
     f"{sci(get(rc128, 'rel_diff_deltaC_13'), 2)}, an absolute change of about 2.2e-13 because deltaC_13 is about 1.5e-6. "
     "Between 64 and 96 the maximum shift changes by 1.94e-9 (chain) and 3.39e-9 (triangle), and the largest relative "
     "change is again chain deltaC_13 at 1.48e-8. Convergence is therefore at or below 3.4e-9 for the maximum shift "
-    "at n_b = 96, and at or below 1.8e-9 for every off-diagonal entry at n_b = 128 except the tiny chain deltaC_13 "
+    f"at n_b = 96, and at or below {sci(d5_bound, 2)} for every off-diagonal entry at n_b = 128 except the tiny chain deltaC_13 "
     "(1.49e-7 relative, 2.2e-13 absolute)."
 )
 
@@ -692,7 +782,7 @@ table(
 figure("fig1_convergence_deltaC.png",
        "Figure 1. Convergence of the bath-induced equilibrium covariance shifts with bath discretization at beta = 2. (a) Chain and (b) Triangle. Markers are finite-bath Gauss-Legendre values of deltaC_12, deltaC_13 and deltaC_23 versus n_b on a logarithmic axis; lines are the continuum Matsubara benchmark. All three pairs converge to the continuum value; the smallest shift, chain deltaC_13 (about 1.5e-6), has the largest relative discretization error at n_b = 16.")
 figure("fig2_convergence_stability.png",
-       "Figure 2. Discretization dependence of the stability indicators at beta = 2. Left panel: minimum system symplectic eigenvalue nu_min versus n_b, with the ground-state uncertainty bound 0.5; it stays near 0.60 for both topologies. Right panel: minimum eigenvalue of the full stiffness matrix K_full, which equals nu_1^2, the square of the lowest bath quadrature mode; it falls roughly as n_b^{-4}. lambda_min(K_full) is therefore a quadrature diagnostic, not a system stability indicator.")
+       f"Figure 2. Discretization dependence of the stability indicators at beta = 2. Left panel: minimum system symplectic eigenvalue nu_min versus n_b, with the ground-state uncertainty bound 0.5; it stays near 0.60 for both topologies. Right panel: minimum eigenvalue of the full stiffness matrix K_full, which is dominated by nu_1^2, the square of the lowest bath quadrature mode (ratio lambda_min(K_full)/nu_1^2 = {ratio_c16:.4f} chain and {ratio_t16:.4f} triangle at n_b = 16, rising to {ratio_c128:.4f} and {ratio_t128:.4f} at n_b = 128); it falls roughly as n_b^{{-4}}. lambda_min(K_full) is therefore a quadrature diagnostic, not a system stability indicator.")
 
 h2("7.3 Topology comparison under fair normalization")
 para(
@@ -782,8 +872,10 @@ figure("fig4_temperature.png",
 h2("7.5 Asymmetry of bath coupling")
 para(
     "Table 12 compares symmetric, moderate and strong asymmetry at fixed total coupling sum eta = 0.13. With symmetric "
-    "coupling all three pair shifts are equal within 4e-13 (chain: 8.34356e-5; triangle: 8.34356e-5), as required by "
-    "symmetry. With moderate asymmetry the central site 2 is coupled more strongly (eta_2 = 0.04), so the pairs "
+    "coupling the triangle has full permutation symmetry, so all three pair shifts are equal within 4e-13 "
+    "(8.34356e-5 each). The chain has only the reflection symmetry 1<->3, so deltaC_12 = deltaC_23 = 8.34356e-5 "
+    "within 4e-13 (difference 2.7e-14), while the endpoint pair deltaC_13 = 1.499e-6 is distinct and much smaller; "
+    "the chain does not have full permutation symmetry. With moderate asymmetry the central site 2 is coupled more strongly (eta_2 = 0.04), so the pairs "
     "involving site 2 dominate: chain deltaC_23 = 1.153e-4 vs deltaC_12 = 4.81e-5, and the endpoint pair deltaC_13 is "
     "only 1.50e-6. Strong asymmetry (eta_3 = 0.09, eta_1 = 0.005) further suppresses deltaC_12 (to 3.85e-5) and "
     "increases deltaC_23 (to 1.20e-4). The asymmetric environment redistributes which pairs carry the largest "
@@ -810,15 +902,18 @@ figure("fig5_asymmetry.png",
 h2("7.6 Coupling strength")
 CS = {(r["topology"], r["parameter_value"]): r for r in S["coupling_strength_n96"]}
 para(
-    "Table 13 reports the global coupling scale s at n_b = 96. For the chain, max|deltaC_ij| equals 2.910e-5 at s = 0.25 "
-    "and 2.277e-4 at s = 2, so the ratio max|deltaC_ij|/s falls from {:.4e} to {:.4e}, a change of {:.2f}%. The response "
-    "is therefore linear in the coupling to within about 2.2% between s = 0.25 and s = 2. The same holds for the triangle "
-    "(ratio {:.4e} at s = 0.25 to {:.4e} at s = 1). At s = 0 all shifts are exactly zero and the covariance equals the "
-    "bare covariance. The n_b = 64 robustness scan reproduces the n_b = 96 values to within 4e-16 absolute (relative "
-    "about 1e-12), so the scaling conclusion does not depend on bath size.".format(
-        weak_ratio_lo, weak_ratio_hi, 100 * weak_drop,
-        max_off(CS[("triangle", "0.25")]) / 0.25,
-        max_off(CS[("triangle", "1.0")]) / 1.0)
+    "Table 13 reports the global coupling scale s at n_b = 96. For the chain, max|deltaC_ij| equals 2.910036e-5 at "
+    "s = 0.25, 1.152976e-4 at s = 1 and 2.277153e-4 at s = 2. The ratio max|deltaC_ij|/s is therefore "
+    f"{cp_ratio['0.25']:.4e} at s = 0.25, {cp_ratio['1.0']:.4e} at s = 1 and {cp_ratio['2.0']:.4e} at s = 2; "
+    f"from s = 0.25 to s = 2 it falls by {cp_drop:.2f}% relative to the s = 0.25 value. The response is therefore "
+    "linear in the coupling to within about 2.2% between s = 0.25 and s = 2. The same holds for the triangle: the ratio "
+    f"is {tr_ratio['0.25']:.4e} at s = 0.25, {tr_ratio['1.0']:.4e} at s = 1 and {tr_ratio['2.0']:.4e} at s = 2 "
+    f"({tr_drop:.2f}% change from s = 0.25 to s = 2). At s = 0 all shifts are exactly zero and the covariance equals the "
+    "bare covariance. The n_b = 64 robustness scan reproduces the n_b = 96 values closely: for max|deltaC_ij| the "
+    f"absolute difference is {min(d3_abs):.2e} to {max(d3_abs):.2e}, and the relative difference normalised by the "
+    f"n_b = 96 value is {min(d3_rel):.2e} to {max(d3_rel):.2e}. The largest relative difference among the individual "
+    f"pair entries is {_d3_pair_max[0]:.2e} for {_d3_pair_max[1]} {_d3_pair_max[2]} at s = {_d3_pair_max[3]} "
+    f"(absolute difference {_d3_pair_max[4]:.2e}), so the scaling conclusion does not depend on bath size."
 )
 coup_rows = []
 for r in S["coupling_strength_n96"]:
@@ -844,8 +939,8 @@ figure("fig6_coupling_strength.png",
 
 h2("7.7 Independent validation")
 para(
-    "Table 14 compares the finite-bath results with the independent continuum Matsubara benchmark, the alternative "
-    f"Gauss-Laguerre discretization and Fock-space diagonalization. At n_b = 128 the Gauss-Legendre finite-bath result "
+    "Table 14 compares the finite-bath results with the independent continuum Matsubara benchmark and the alternative "
+    f"Gauss-Laguerre discretization; Table 15 reports the analytic limits, symmetry checks and Fock-space diagonalization. At n_b = 128 the Gauss-Legendre finite-bath result "
     f"differs from the continuum benchmark by at most {sci(d128_max, 2)} in max|deltaC_ij| (chain {sci(d128_c, 2)}, "
     f"triangle {sci(d128_t, 2)}) and by {sci(max(d128_sym_c, d128_sym_t), 2)} in the minimum symplectic eigenvalue. "
     "The continuum symplectic spectrum is [0.603707, 0.638442, 0.663922] for the chain and [0.601561, 0.606365, "
@@ -889,7 +984,9 @@ para(
     f"{sci(ht['chain']['max_abs_deltaC_analytic_relative_error'], 2)} (chain) and {sci(ht['triangle']['max_abs_deltaC_analytic_relative_error'], 2)} "
     f"(triangle) at beta = 0.001, and {sci(ht2['chain']['max_abs_deltaC_analytic_relative_error'], 2)} and "
     f"{sci(ht2['triangle']['max_abs_deltaC_analytic_relative_error'], 2)} at beta = 0.01, consistent with the expected "
-    "leading-order truncation. Symmetric couplings give pair differences below 4e-13, and swapping the two end baths "
+    "leading-order truncation. With symmetric couplings the triangle pair differences are below 4e-13 (full permutation "
+    "symmetry), and in the chain the reflection-related pair deltaC_12 = deltaC_23 to 3.3e-13 while deltaC_13 is "
+    "distinct. Swapping the two end baths "
     f"maps deltaC_12 to deltaC_23 with residual {sci(sym['chain_eta_swap']['swap_residual_12_23'], 2)} while deltaC_13 is "
     f"invariant to {sci(sym['chain_eta_swap']['swap_residual_13_same'], 2)}. At zero coupling deltaC is exactly zero and "
     "Q and P equal the bare values. In the independent Gauss-Laguerre check, the ratio max|deltaC|/s changes by "
@@ -898,8 +995,8 @@ para(
 checks_rows = [
     ["High-T leading expansion, beta = 0.001", "Rel. error in max|C - C_classical|", "{} (chain), {} (triangle)".format(sci(ht["chain"]["max_abs_deltaC_analytic_relative_error"], 2), sci(ht["triangle"]["max_abs_deltaC_analytic_relative_error"], 2)), "pass"],
     ["High-T leading expansion, beta = 0.01", "Rel. error in max|C - C_classical|", "{} (chain), {} (triangle)".format(sci(ht2["chain"]["max_abs_deltaC_analytic_relative_error"], 2), sci(ht2["triangle"]["max_abs_deltaC_analytic_relative_error"], 2)), "pass"],
-    ["Symmetric eta, chain", "Max pair difference", sci(sym["chain_symmetric_eta"]["max_pair_difference"], 2), "pass"],
-    ["Symmetric eta, triangle", "Max pair difference", sci(sym["triangle_symmetric_eta"]["max_pair_difference"], 2), "pass"],
+    ["Symmetric eta, chain", "Max |deltaC_12 - deltaC_23| (reflection symmetry)", sci(sym["chain_symmetric_eta"]["max_pair_difference"], 2), "pass"],
+    ["Symmetric eta, triangle", "Max pairwise difference (S3 symmetry)", sci(sym["triangle_symmetric_eta"]["max_pair_difference"], 2), "pass"],
     ["End-bath swap", "Residual deltaC_12 vs deltaC_23", sci(sym["chain_eta_swap"]["swap_residual_12_23"], 2), "pass"],
     ["End-bath swap", "Residual deltaC_13 invariance", sci(sym["chain_eta_swap"]["swap_residual_13_same"], 2), "pass"],
     ["Zero coupling", "max|deltaC|; Q, P difference", "0.0; 0.0 (chain and triangle)", "pass"],
@@ -930,7 +1027,8 @@ para(
     "change (1.49e-7, absolute 2.2e-13). The "
     "n_b = 128 finite-bath result agrees with an independent continuum calculation to 4.3e-11 absolute. The earlier "
     "apparent warning from min_full_stiffness_eigenvalue (values as small as 0.0067 at n_b = 32) is not a stability "
-    "problem: it simply tracks the squared lowest quadrature node, which necessarily decreases with n_b. The corrected "
+    "problem: it is dominated by the squared lowest quadrature node (the ratio approaches 1 as n_b grows), which "
+    "necessarily decreases with n_b. The corrected "
     "diagnostics (Schur-complement minimum = 1.0 and symplectic minimum near 0.60) show that the physical state is "
     "well behaved at every bath size."
 )
@@ -1001,7 +1099,10 @@ para(
     "package list is in environment/requirements-lock.txt and pyproject.toml. The original Q-Box V1 application is "
     "not included and was not modified; the standalone solver reproduces the archived baseline exactly. File hashes "
     "are in environment/checksums_sha256.txt. Step-by-step commands and expected outputs are in REPRODUCIBILITY.md. "
-    "All results in this manuscript come from the files in results/, data/processed/ and figures/."
+    "All results in this manuscript come from the files in results/, data/processed/ and figures/. Table 1 is a "
+    "narrative summary of the cited primary works; the detailed literature matrix and BibTeX database are GitHub-only "
+    "and are not included in the Zenodo archive, so rebuilding the reference list from the Zenodo archive requires "
+    "those files from the GitHub repository."
 )
 
 # ----------------------------------------------------------------------------
@@ -1030,6 +1131,87 @@ for line in ref_lines:
     blocks.append(("ref", line))
 
 # ----------------------------------------------------------------------------
+# Equation image rendering (matplotlib mathtext, no system LaTeX needed)
+# ----------------------------------------------------------------------------
+
+EQ_CACHE = {}
+
+
+def _png_size(data):
+    from PIL import Image as PILImage
+    with PILImage.open(io.BytesIO(data)) as im:
+        return im.size
+
+
+def render_equation(spec, dpi=300, fontsize=10.5):
+    """Render one numbered equation to PNG bytes and return (bytes, width_cm, height_cm)."""
+    key = (spec.get("kind"), spec.get("tex"), spec.get("prefix"),
+           tuple(tuple(r) for r in spec.get("rows", [])), spec.get("number"))
+    if key in EQ_CACHE:
+        return EQ_CACHE[key]
+    number = spec.get("number")
+    if spec.get("kind") == "matrix":
+        from matplotlib.figure import Figure
+        from matplotlib.backends.backend_agg import FigureCanvasAgg
+        rows = [list(r) for r in spec["rows"]]
+        nrows, ncols = len(rows), len(rows[0])
+        col_w = []
+        for j in range(ncols):
+            longest = max(len(str(rows[i][j])) for i in range(nrows))
+            col_w.append(0.065 * longest + 0.18)
+        prefix = spec.get("prefix", "")
+        prefix_w = (0.045 * len(prefix) + 0.06) if prefix else 0.0
+        num_w = 0.55 if number else 0.0
+        total_w = max(prefix_w + 0.28 + sum(col_w) + num_w + 0.15, 1.0)
+        row_h = 0.27
+        total_h = max(nrows * row_h + 0.28, 0.5)
+        fig = Figure(figsize=(total_w, total_h), dpi=dpi)
+        FigureCanvasAgg(fig)
+        ax = fig.add_axes([0, 0, 1, 1])
+        ax.set_axis_off()
+        ax.set_xlim(0, total_w)
+        ax.set_ylim(0, total_h)
+        mid_y = total_h / 2.0
+        x = 0.04
+        if prefix:
+            ax.text(x, mid_y, "$" + prefix + "$", fontsize=fontsize, ha="left", va="center", color="#111111")
+            x += prefix_w
+        xL = x
+        xR = xL + 0.14 + sum(col_w)
+        half = nrows * row_h / 2.0
+        ax.plot([xL + 0.05, xL, xL, xL + 0.05], [mid_y + half, mid_y + half, mid_y - half, mid_y - half],
+                color="#111111", lw=1.0, solid_capstyle="butt")
+        ax.plot([xR - 0.05, xR, xR, xR - 0.05], [mid_y + half, mid_y + half, mid_y - half, mid_y - half],
+                color="#111111", lw=1.0, solid_capstyle="butt")
+        cx = xL + 0.14
+        for j in range(ncols):
+            center = cx + col_w[j] / 2.0
+            for i in range(nrows):
+                y = mid_y + (nrows - 1) / 2.0 * row_h - i * row_h
+                ax.text(center, y, "$" + str(rows[i][j]) + "$", fontsize=fontsize, ha="center", va="center", color="#111111")
+            cx += col_w[j]
+        if number:
+            ax.text(total_w - 0.04, mid_y, f"({number})", fontsize=fontsize, ha="right", va="center", color="#111111")
+        buf = io.BytesIO()
+        fig.savefig(buf, format="png", dpi=dpi, transparent=True, bbox_inches="tight", pad_inches=0.02)
+        data = buf.getvalue()
+    else:
+        from matplotlib import mathtext
+        from matplotlib.font_manager import FontProperties
+        tex = spec["tex"]
+        if number:
+            tex = tex + r"\qquad (%d)" % number
+        buf = io.BytesIO()
+        mathtext.math_to_image("$" + tex + "$", buf, prop=FontProperties(size=fontsize),
+                               dpi=dpi, format="png", color="#111111")
+        data = buf.getvalue()
+    w_px, h_px = _png_size(data)
+    result = (data, w_px / dpi * 2.54, h_px / dpi * 2.54)
+    EQ_CACHE[key] = result
+    return result
+
+
+# ----------------------------------------------------------------------------
 # DOCX builder
 # ----------------------------------------------------------------------------
 
@@ -1054,6 +1236,16 @@ def build_docx(path):
     normal.font.size = Pt(10.5)
     normal.paragraph_format.space_after = Pt(4)
     normal.paragraph_format.line_spacing = 1.08
+    for style_name, size, color in (("Heading 1", 13.5, RGBColor(0x1F, 0x4E, 0x79)),
+                                    ("Heading 2", 11.5, RGBColor(0x2E, 0x5C, 0x8A))):
+        try:
+            st = doc.styles[style_name]
+        except KeyError:
+            continue
+        st.font.name = "Calibri"
+        st.font.size = Pt(size)
+        st.font.bold = True
+        st.font.color.rgb = color
 
     def add_marked(par, text, base_bold=False, base_italic=False, size=None, color=None):
         pieces = re.split(r"(\*\*.*?\*\*)", text)
@@ -1080,12 +1272,37 @@ def build_docx(path):
         shd.set(qn("w:fill"), fill)
         tcPr.append(shd)
 
+    def set_row_props(row, header=False):
+        trPr = row._tr.get_or_add_trPr()
+        trPr.append(OxmlElement("w:cantSplit"))
+        if header:
+            th = OxmlElement("w:tblHeader")
+            th.set(qn("w:val"), "true")
+            trPr.append(th)
+
+    def add_page_field(par):
+        run = par.add_run()
+        begin = OxmlElement("w:fldChar")
+        begin.set(qn("w:fldCharType"), "begin")
+        instr = OxmlElement("w:instrText")
+        instr.set(qn("xml:space"), "preserve")
+        instr.text = " PAGE "
+        end = OxmlElement("w:fldChar")
+        end.set(qn("w:fldCharType"), "end")
+        run._r.append(begin)
+        run._r.append(instr)
+        run._r.append(end)
+
     # footer
     footer = sec.footer.paragraphs[0]
     footer.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    fr = footer.add_run("Q-Box Research Release 1.0.0 | Nguyen Dinh Trong Khang")
+    fr = footer.add_run("Q-Box Research Release Candidate 1.0.0 | Nguyen Dinh Trong Khang | page ")
     fr.font.size = Pt(8)
     fr.font.color.rgb = RGBColor(0x66, 0x66, 0x66)
+    add_page_field(footer)
+    for run in footer.runs:
+        run.font.size = Pt(8)
+        run.font.color.rgb = RGBColor(0x66, 0x66, 0x66)
 
     for kind, val in blocks:
         if kind == "title":
@@ -1108,20 +1325,23 @@ def build_docx(path):
             p.alignment = WD_ALIGN_PARAGRAPH.CENTER
             add_marked(p, val, size=9.5, color=RGBColor(0x55, 0x55, 0x55))
         elif kind == "h1":
-            p = doc.add_paragraph()
+            p = doc.add_paragraph(style="Heading 1")
             p.paragraph_format.space_before = Pt(12)
             p.paragraph_format.space_after = Pt(4)
             p.paragraph_format.keep_with_next = True
             add_marked(p, val, base_bold=True, size=13.5, color=RGBColor(0x1F, 0x4E, 0x79))
         elif kind == "h2":
-            p = doc.add_paragraph()
+            p = doc.add_paragraph(style="Heading 2")
             p.paragraph_format.space_before = Pt(8)
             p.paragraph_format.space_after = Pt(3)
             p.paragraph_format.keep_with_next = True
             add_marked(p, val, base_bold=True, size=11.5, color=RGBColor(0x2E, 0x5C, 0x8A))
         elif kind == "p":
             p = doc.add_paragraph()
-            p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+            if any(len(tok.strip("(),.;:")) > 28 for tok in val.split()):
+                p.alignment = WD_ALIGN_PARAGRAPH.LEFT
+            else:
+                p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
             add_marked(p, val)
         elif kind == "bullet":
             p = doc.add_paragraph(style="List Bullet")
@@ -1132,7 +1352,13 @@ def build_docx(path):
             p.alignment = WD_ALIGN_PARAGRAPH.CENTER
             p.paragraph_format.space_before = Pt(3)
             p.paragraph_format.space_after = Pt(4)
-            add_marked(p, val, base_italic=True, size=10.5, color=RGBColor(0x11, 0x11, 0x11))
+            p.paragraph_format.keep_together = True
+            data, w_cm, h_cm = render_equation(val)
+            max_w = 16.5
+            if w_cm > max_w:
+                h_cm *= max_w / w_cm
+                w_cm = max_w
+            p.add_run().add_picture(io.BytesIO(data), width=Cm(w_cm))
         elif kind == "caption":
             p = doc.add_paragraph()
             p.paragraph_format.space_after = Pt(6)
@@ -1153,6 +1379,7 @@ def build_docx(path):
             tbl = doc.add_table(rows=1, cols=ncol)
             tbl.style = "Table Grid"
             tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+            set_row_props(tbl.rows[0], header=True)
             hdr = tbl.rows[0].cells
             for j, htxt in enumerate(val["header"]):
                 hdr[j].text = ""
@@ -1165,6 +1392,7 @@ def build_docx(path):
                 shade(hdr[j], "1F4E79")
             for irow, row in enumerate(val["rows"]):
                 cells = tbl.add_row().cells
+                set_row_props(tbl.rows[-1])
                 for j, txt in enumerate(row):
                     cells[j].text = ""
                     p = cells[j].paragraphs[0]
@@ -1189,6 +1417,7 @@ def build_docx(path):
             p.add_run().add_picture(val["path"], width=Cm(val["width_cm"]))
             cp = doc.add_paragraph()
             cp.paragraph_format.space_after = Pt(8)
+            cp.paragraph_format.keep_together = True
             add_marked(cp, val["caption"], base_italic=True, size=9, color=RGBColor(0x44, 0x44, 0x44))
 
     doc.save(str(path))
@@ -1204,7 +1433,7 @@ def build_pdf(path):
     from reportlab.lib.units import cm, inch
     from reportlab.lib import colors
     from reportlab.lib.styles import ParagraphStyle
-    from reportlab.lib.enums import TA_JUSTIFY, TA_CENTER
+    from reportlab.lib.enums import TA_JUSTIFY, TA_CENTER, TA_LEFT
     from reportlab.platypus import (SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle,
                                     Image, KeepTogether)
     from reportlab.pdfbase import pdfmetrics
@@ -1239,6 +1468,7 @@ def build_pdf(path):
         "h1": ParagraphStyle("h1", fontName="DJS-B", fontSize=12.5, leading=16, textColor=NAVY, spaceBefore=12, spaceAfter=5),
         "h2": ParagraphStyle("h2", fontName="DJS-B", fontSize=10.5, leading=14, textColor=BLUE2, spaceBefore=8, spaceAfter=3),
         "p": ParagraphStyle("p", fontName="DJS", fontSize=9.2, leading=13.4, alignment=TA_JUSTIFY, spaceAfter=5),
+        "p_left": ParagraphStyle("p_left", fontName="DJS", fontSize=9.2, leading=13.4, alignment=TA_LEFT, spaceAfter=5),
         "bullet": ParagraphStyle("bullet", fontName="DJS", fontSize=9.2, leading=13.4, alignment=TA_JUSTIFY,
                                  leftIndent=14, bulletIndent=4, spaceAfter=4),
         "eq": ParagraphStyle("eq", fontName="DJS-I", fontSize=9.2, leading=13.4, alignment=TA_CENTER,
@@ -1259,19 +1489,37 @@ def build_pdf(path):
         canvas.setFont("DJS", 7.5)
         canvas.setFillColor(colors.HexColor("#666666"))
         canvas.drawCentredString(A4[0] / 2.0, 0.9 * cm,
-                                 "Q-Box Research Release 1.0.0 | Nguyen Dinh Trong Khang | page %d" % doc_.page)
+                                 "Q-Box Research Release Candidate 1.0.0 | Nguyen Dinh Trong Khang | page %d" % doc_.page)
         canvas.restoreState()
+
+    eq_tmp = tempfile.TemporaryDirectory()
+    eq_count = 0
 
     story = []
     for kind, val in blocks:
-        if kind in ("title", "subtitle", "author", "date", "h1", "h2", "p", "caption", "ref"):
+        if kind == "p":
+            st = styles["p_left"] if any(len(tok.strip("(),.;:")) > 28 for tok in val.split()) else styles["p"]
+            story.append(Paragraph(esc(val), st))
+        elif kind in ("title", "subtitle", "author", "date", "h1", "h2", "caption", "ref"):
             story.append(Paragraph(esc(val), styles[kind]))
             if kind in ("title",):
                 story.append(Spacer(1, 2))
         elif kind == "bullet":
             story.append(Paragraph(esc(val), styles["bullet"], bulletText="\u2022"))
         elif kind == "eq":
-            story.append(Paragraph(esc(val), styles["eq"]))
+            data_img, w_cm, h_cm = render_equation(val)
+            max_w = usable_w / cm - 0.2
+            if w_cm > max_w:
+                h_cm *= max_w / w_cm
+                w_cm = max_w
+            eq_count += 1
+            eq_path = Path(eq_tmp.name) / f"equation_{eq_count}.png"
+            eq_path.write_bytes(data_img)
+            img = Image(str(eq_path), width=w_cm * cm, height=h_cm * cm)
+            img.hAlign = "CENTER"
+            story.append(Spacer(1, 2))
+            story.append(img)
+            story.append(Spacer(1, 4))
         elif kind == "table":
             data = [[Paragraph(esc(h), styles["cellh"]) for h in val["header"]]]
             for row in val["rows"]:
@@ -1318,8 +1566,11 @@ def build_pdf(path):
                              topMargin=1.8 * cm, bottomMargin=1.8 * cm,
                              title="Bath-Dressed Equilibrium Correlations in Finite Three-Site Harmonic Networks",
                              author="Nguyen Dinh Trong Khang",
-                             subject="Q-Box Research Release 1.0.0")
-    docu.build(story, onFirstPage=footer, onLaterPages=footer)
+                             subject="Q-Box Research Release Candidate 1.0.0")
+    try:
+        docu.build(story, onFirstPage=footer, onLaterPages=footer)
+    finally:
+        eq_tmp.cleanup()
 
 
 # ----------------------------------------------------------------------------
@@ -1331,7 +1582,7 @@ def count_blocks(kind):
 
 
 if __name__ == "__main__":
-    words = sum(len(v.split()) for k, v in blocks if k in ("p", "bullet", "caption", "eq"))
+    words = sum(len(v.split()) for k, v in blocks if k in ("p", "bullet", "caption"))
     n_tables = count_blocks("table")
     n_figs = count_blocks("figure")
     print(f"blocks: {len(blocks)}; body words ~{words}; tables {n_tables}; figures {n_figs}; refs {len(ref_lines)}")

@@ -1,14 +1,22 @@
-# FINAL TECHNICAL AUDIT REPORT — RELEASE-HARDENING PR #1
+# FINAL TECHNICAL AUDIT REPORT — RELEASE-HARDENING PR #1 (HISTORICAL RECORD, 2026-12-27)
 
 **Date:** 2026-12-27  
 **Repository:** https://github.com/kswisse/quantum-bath-dressed-equilibrium  
-**Branch:** `release-hardening`  
-**Pull request:** #1 → `main` (OPEN, not merged)  
+**Branch:** `release-hardening` (historical)  
+**Pull request:** #1 → `main` (historical status on 2026-12-27: open; now merged — see Current repository status)  
 **Previous HEAD:** `cf56c56478f7c9e7ed8d5b4a27d3627458098659`  
 **Final tested commit SHA (cross-process hardening):** `72f02d62c0cd410695699480b6c6532ba3c0459c` (fresh public-clone acceptance tested; see Section 9).  
 **Verified platform:** Windows 11 64-bit, Python 3.12.10. POSIX is implemented but untested.
 
-No merge was performed. No Zenodo upload, DOI, or release/tag was created in the release-hardening work. Repository licensing was applied later in commit `affae2771b5aea3ea17467b0337cfbfb90d5d355` on branch `license-setup` (PR #2); see Section 11.
+## Current repository status (2026-12-30)
+
+- PR #1 (`release-hardening`) and PR #2 (`license-setup`) are **merged** into `main`. The current `main` merge commit is `b1b97ab9756c8f1fa2d0ba123cc6b9d9783c031a`.
+- The mixed licensing configuration is present and active (MIT for the listed software paths; CC BY 4.0 for research materials; third-party literature files excluded).
+- No official GitHub Release, `v1.0.0` tag, Zenodo record, or DOI is confirmed. The package is a 1.0.0 release candidate.
+- All "OPEN", "not merged", and "pending review/approval" statements below are historical statements from 2026-12-27/28 and are superseded by this current-status section.
+- A later manuscript-corrections revision (2026-12-30) corrected the manuscript findings, typeset equations with matplotlib mathtext, removed duplicated figure captions, and updated the manuscript and documentation. See `CHANGELOG.md` and `FINAL_QA_REPORT.md` for the current manuscript QA status.
+
+At the time of this historical record (2026-12-27), no merge had been performed. No Zenodo upload, DOI, or release/tag was created in the release-hardening work. Repository licensing was applied later in commit `affae2771b5aea3ea17467b0337cfbfb90d5d355` on branch `license-setup` (PR #2, later merged into `main`); see Section 11.
 
 ---
 
@@ -143,8 +151,8 @@ Refusal before NumPy/SciPy import is enforced in the tests by an import guard in
 - **Advisory POSIX locks:** `fcntl.flock` is advisory and coordinates only processes that take the same lock. No claim is made that it constrains other software.
 - **No zero-hardware-risk claim:** the enforced safeguards are the listed preflights, caps, timeouts, and the exclusive lock. They reduce risk; they do not eliminate all hardware or operating-system risk.
 - **License:** no license file was chosen or added in the release-hardening revision. The later `license-setup` change (commit `affae2771b5aea3ea17467b0337cfbfb90d5d355`, PR #2) applies MIT to the listed software paths and CC BY 4.0 to the research materials; third-party literature files remain excluded. See Section 11.
-- **No Zenodo upload / DOI / release / tag:** all remain blocked pending review/approval of PR #2 and explicit upload authorization.
-- **Scientific scope unchanged:** finite-discretized Gaussian equilibrium Caldeira-Leggett audit only; not continuum-bath, Redfield/Lindblad, laboratory, or quantum-hardware work. Peer review has not occurred. DOCX layout remains visually unverified; equations are plain-text notation.
+- **No Zenodo upload / DOI / release / tag:** at the historical date of this record (2026-12-27), these awaited review/approval of PR #2 and explicit upload authorization. PR #2 is now merged; publication still requires separate explicit authorization and release-candidate QA.
+- **Scientific scope unchanged:** finite-discretized Gaussian equilibrium Caldeira-Leggett audit only; not continuum-bath, Redfield/Lindblad, laboratory, or quantum-hardware work. Peer review has not occurred. At the historical date of this record the DOCX layout was visually unverified and equations were plain-text notation; a later manuscript-corrections revision (2026-12-30) typeset the equations. The DOCX visual status for the current manuscript is recorded in the current `FINAL_QA_REPORT.md`/`CHANGELOG.md` notes.
 
 ---
 
@@ -186,19 +194,19 @@ Previous audit commit:
 - **Process lock file:** `.runtime/numerical_job.lock` exists after tests and is ignored by Git (`git status` clean).
 - A documentation-only follow-up commit on top of `72f02d6` records this result and updates checksums; code and tests are unchanged from `72f02d6`.
 
-Branch `release-hardening`, pushed to origin; PR #1 remains OPEN and unmerged.
+**Historical status (2026-12-27):** branch `release-hardening` was pushed to origin and PR #1 was open and unmerged at that date. PR #1 and PR #2 are now merged into `main` at `b1b97ab9756c8f1fa2d0ba123cc6b9d9783c031a`.
 
 ---
 
-## 10. GO / NO-GO recommendation for merging PR #1
+## 10. GO / NO-GO recommendation for merging PR #1 (historical, 2026-12-27)
 
-**GO for merging PR #1 from a technical standpoint**, provided the pushed commit passes the fresh public-clone acceptance test recorded in the PR description. The numerical-validation defect is fixed, all required hardware-safety limits are enforced and tested, multiple independent processes cannot execute package numerical jobs concurrently, worker and independent validation share the same process-wide lock, documentation is consistent, checksums verify, and no reported scientific conclusion changed.
+**Historical GO/NO-GO (2026-12-27; superseded by Current repository status):** at that date, this record recommended GO for merging PR #1 from a technical standpoint, provided the pushed commit passes the fresh public-clone acceptance test recorded in the PR description. The numerical-validation defect is fixed, all required hardware-safety limits are enforced and tested, multiple independent processes cannot execute package numerical jobs concurrently, worker and independent validation share the same process-wide lock, documentation is consistent, checksums verify, and no reported scientific conclusion changed.
 
-**NO-GO for Zenodo publication at this time.** Repository licensing is now complete on branch `license-setup` (PR #2), but explicit upload authorization is still required. The Zenodo record must declare both MIT and CC BY 4.0.
+**Historical NO-GO for Zenodo publication at that date.** Repository licensing was completed on the `license-setup` branch (PR #2, now merged), but explicit upload authorization is still required. The Zenodo record must declare both MIT and CC BY 4.0. No Zenodo upload, DOI, GitHub Release, or `v1.0.0` tag exists as of 2026-12-30.
 
 ---
 
-## 11. Licensing configuration (follow-up, branch `license-setup`)
+## 11. Licensing configuration (historical follow-up, branch `license-setup`, now merged)
 
 **Licensing commit:** `affae2771b5aea3ea17467b0337cfbfb90d5d355` ("Apply author-approved mixed licensing configuration")
 
@@ -208,4 +216,4 @@ Branch `release-hardening`, pushed to origin; PR #1 remains OPEN and unmerged.
 - Third-party dependencies keep their own licenses and notices; no dependency was relicensed.
 - Updated `README.md` (mixed-license scope map), `LICENSE_DECISION_BRIEF.md` (approved configuration record), `ZENODO_METADATA_DRAFT.md` and `ZENODO_RELEASE_CHECKLIST.md` (both licenses required for the Zenodo record; publication still pending), `CHANGELOG.md`, and the `pyproject.toml` license comment.
 - No `.zenodo.json` was added. No numerical simulation was rerun. Scientific data, figures, and manuscripts were not modified. Checksums were regenerated and verified.
-- PR #2 (`license-setup` → `main`) remains OPEN and unmerged. Zenodo publication, DOI assignment, and any GitHub Release or tag remain pending.
+- **Historical status (2026-12-28):** PR #2 (`license-setup` → `main`) was open and unmerged at that date. PR #2 is now merged into `main` at `b1b97ab9756c8f1fa2d0ba123cc6b9d9783c031a`. Zenodo publication, DOI assignment, and any GitHub Release or tag remain pending as of 2026-12-30.

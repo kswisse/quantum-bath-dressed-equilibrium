@@ -1,6 +1,6 @@
 # License Decision Brief
 
-**Status:** APPROVED BY THE AUTHOR AND IMPLEMENTED (2026-12-28, branch `license-setup`). The mixed licensing configuration below is active. Root `LICENSE` (MIT, software paths only) and `LICENSE-CC-BY-4.0.md` (CC BY 4.0, research materials) are present. Zenodo publication remains pending.
+**Status:** APPROVED BY THE AUTHOR AND IMPLEMENTED (2026-12-28, branch `license-setup`, now merged into `main` at `b1b97ab9756c8f1fa2d0ba123cc6b9d9783c031a`). The mixed licensing configuration below is active. Root `LICENSE` (MIT, software paths only) and `LICENSE-CC-BY-4.0.md` (CC BY 4.0, research materials) are present. No official GitHub Release, `v1.0.0` tag, Zenodo record, or DOI exists; Zenodo publication remains pending and requires separate explicit authorization.
 
 **Repository:** https://github.com/kswisse/quantum-bath-dressed-equilibrium  
 **Author:** Nguyen Dinh Trong Khang  

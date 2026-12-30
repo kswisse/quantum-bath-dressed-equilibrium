@@ -2,6 +2,8 @@
 
 **Status:** DRAFT ONLY. No Zenodo upload, no record, no DOI. Repository licensing is complete (MIT for software paths, CC BY 4.0 for research materials). Zenodo publication is still pending explicit authorization. Do not publish this draft as a record without explicit authorization.
 
+**Repository status (2026-12-30):** PR #1 and PR #2 are merged into `main` at commit `b1b97ab9756c8f1fa2d0ba123cc6b9d9783c031a`. No official GitHub Release or `v1.0.0` tag exists. This is a 1.0.0 release candidate.
+
 ## Core metadata
 
 **Title:**  
@@ -20,7 +22,7 @@ Not provided. Do not invent an affiliation. Add only if the author confirms one.
 Recommended: Dataset (includes manuscript, code, data, figures, and documentation). Alternative: Software, if the author wants the code and reproducibility package to be the primary object. Publication/Preprint is also possible if the author wants the manuscript to be the primary object.
 
 **Version:**  
-1.0.0 release candidate (release-hardening revision)
+1.0.0 release candidate (manuscript-corrections revision, 2026-12-30)
 
 **Language:**  
 English
@@ -41,7 +43,7 @@ Independent checks use a continuum Matsubara sum, an alternative Gauss-Laguerre 
 
 The existence of bath-induced equilibrium correlations in coupled harmonic systems is already established in prior literature. This work does not claim a new physical mechanism or priority. Its contribution is a quantitative finite-bath convergence, topology-normalization, and numerical-validation audit within the investigated model and parameter range.
 
-This research has **not undergone peer review**. The DOCX layout has not been independently inspected visually, and mathematical equations are plain-text notation.
+This research has **not undergone peer review**. Mathematical equations are typeset as matplotlib mathtext images in both the DOCX and PDF. The DOCX layout visual-inspection status for the current revision is recorded in `CHANGELOG.md` and the author-facing QA report.
 
 ## Keywords
 

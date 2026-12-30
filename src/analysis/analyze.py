@@ -330,7 +330,6 @@ def make_figures(load, conv_rows, topo_main, sens_rows, indep):
         ax.set_ylabel("Bath-induced $\\delta C_{ij}$ (dimensionless)")
         ax.set_title(f"({chr(97 + list(('chain','triangle')).index(topo))}) {topo.capitalize()}")
         ax.legend(loc="best", frameon=True, ncol=1, fontsize=7.5)
-    fig.suptitle("Figure 1. Convergence of bath-induced equilibrium covariance changes with bath discretization (beta = 2)", y=1.02)
     fig.tight_layout()
     fig.savefig(FIGURES / "fig1_convergence_deltaC.png")
     plt.close(fig)
@@ -355,7 +354,6 @@ def make_figures(load, conv_rows, topo_main, sens_rows, indep):
     axes[1].set_yscale("log")
     axes[1].set_title("Lowest bath quadrature mode $\\nu_1^2$")
     axes[0].set_title("Physical system uncertainty indicator")
-    fig.suptitle("Figure 2. Discretization dependence of stability indicators (beta = 2)", y=1.02)
     fig.tight_layout()
     fig.savefig(FIGURES / "fig2_convergence_stability.png")
     plt.close(fig)
@@ -379,7 +377,6 @@ def make_figures(load, conv_rows, topo_main, sens_rows, indep):
         ax.set_ylabel("$|\\delta C_{ij}|$ (dimensionless)" if ax is axes[0] else "")
     axes[0].legend()
     # annotate the protocol-B formulas in caption rather than figure
-    fig.suptitle("Figure 3. Pair-resolved bath-induced correlations under fair topology normalization (n_b = 96, beta = 2)", y=1.02)
     fig.tight_layout()
     fig.savefig(FIGURES / "fig3_topology_comparison.png")
     plt.close(fig)
@@ -402,7 +399,6 @@ def make_figures(load, conv_rows, topo_main, sens_rows, indep):
         ax.set_ylabel("$|\\delta C_{ij}|$ (dimensionless)")
         ax.set_title(f"({chr(97 + list(('chain','triangle')).index(topo))}) {topo.capitalize()}")
         ax.legend(fontsize=8)
-    fig.suptitle("Figure 4. Temperature dependence of bath-induced covariance changes (n_b = 96)", y=1.02)
     fig.tight_layout()
     fig.savefig(FIGURES / "fig4_temperature.png")
     plt.close(fig)
@@ -430,7 +426,6 @@ def make_figures(load, conv_rows, topo_main, sens_rows, indep):
         ax.set_ylabel("$|\\delta C_{ij}|$ (dimensionless)" if ax is axes[0] else "")
         ax.set_ylim(top=1.0e-3)
         ax.legend(fontsize=7.5, loc="upper center", ncol=3, framealpha=0.95)
-    fig.suptitle("Figure 5. Effect of bath-coupling asymmetry at fixed total coupling $\\sum_i \\eta_i = 0.13$ (n_b = 96, beta = 2)", y=1.03)
     fig.tight_layout()
     fig.savefig(FIGURES / "fig5_asymmetry.png")
     plt.close(fig)
@@ -457,7 +452,6 @@ def make_figures(load, conv_rows, topo_main, sens_rows, indep):
         ax.set_ylabel("$\\max_{i\\neq j}|\\delta C_{ij}|$ (dimensionless)")
         ax.set_title(f"({chr(97 + list(('chain','triangle')).index(topo))}) {topo.capitalize()}")
         ax.legend(fontsize=8)
-    fig.suptitle("Figure 6. System-bath coupling strength dependence and discretization robustness (beta = 2)", y=1.02)
     fig.tight_layout()
     fig.savefig(FIGURES / "fig6_coupling_strength.png")
     plt.close(fig)
@@ -484,7 +478,6 @@ def make_figures(load, conv_rows, topo_main, sens_rows, indep):
         ax.set_ylabel("$|\\max|\\delta C_{ij}|| - \\mathrm{continuum}|$")
         ax.set_title(f"({chr(97 + list(('chain','triangle')).index(topo))}) {topo.capitalize()}")
         ax.legend(fontsize=7.5)
-    fig.suptitle("Figure 7. Independent method residuals relative to the continuum Matsubara result (beta = 2)", y=1.02)
     fig.tight_layout()
     fig.savefig(FIGURES / "fig7_independent_validation.png")
     plt.close(fig)
@@ -492,10 +485,42 @@ def make_figures(load, conv_rows, topo_main, sens_rows, indep):
     return sorted(p.name for p in FIGURES.glob("*.png"))
 
 
+def load_existing_results_for_figures():
+    """Load existing result CSV/JSON files without rewriting any scientific data."""
+    def read(name):
+        with (RESULTS / name).open(encoding="utf-8", newline="") as f:
+            return list(csv.DictReader(f))
+
+    conv_rows = read("convergence.csv")
+    for r in conv_rows:
+        r["bath_modes_per_reservoir"] = int(r["bath_modes_per_reservoir"])
+        for key in ("min_full_stiffness_eigenvalue", "min_system_symplectic_eigenvalue",
+                    "max_abs_offdiagonal_deltaC", "deltaC_12", "deltaC_13", "deltaC_23",
+                    "deltaC_frobenius_norm"):
+            r[key] = float(r[key])
+    topo_main = read("topology_comparison.csv")
+    for r in topo_main:
+        for key in ("deltaC_12", "deltaC_13", "deltaC_23", "spring_coupling"):
+            r[key] = float(r[key])
+    sens_rows = read("sensitivity_analysis.csv")
+    for r in sens_rows:
+        r["parameter_value"] = (r["parameter_value"] if r["parameter_value"] in ("symmetric", "moderate", "strong")
+                                 else float(r["parameter_value"]))
+        for key in ("deltaC_12", "deltaC_13", "deltaC_23", "max_abs_offdiagonal_deltaC"):
+            r[key] = float(r[key])
+    indep = json.loads((PROCESSED / "independent_validation.json").read_text(encoding="utf-8"))
+    return conv_rows, topo_main, sens_rows, indep
+
+
 def main():
+    FIGURES.mkdir(parents=True, exist_ok=True)
+    if "--figures-only" in sys.argv:
+        conv_rows, topo_main, sens_rows, indep = load_existing_results_for_figures()
+        figs = make_figures(None, conv_rows, topo_main, sens_rows, indep)
+        print("Figures regenerated from existing result files (no numerical solver run):", figs)
+        return 0
     RESULTS.mkdir(parents=True, exist_ok=True)
     PROCESSED.mkdir(parents=True, exist_ok=True)
-    FIGURES.mkdir(parents=True, exist_ok=True)
     idx, load = load_index()
 
     baseline = baseline_reproduction(load)

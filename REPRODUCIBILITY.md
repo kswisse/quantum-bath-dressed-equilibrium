@@ -1,8 +1,9 @@
 # Reproducibility Guide
 
-**Release:** QBOX_QUANTUM_RESEARCH 1.0.0 (release-hardening revision)
+**Release:** QBOX_QUANTUM_RESEARCH 1.0.0 release candidate (manuscript-corrections revision)
 **Author:** Nguyen Dinh Trong Khang
 **Original release date:** 2026-12-26
+**Current revision date:** 2026-12-30
 
 All calculations in this package are deterministic. There are no random seeds, no Monte Carlo steps, and no external data downloads for the scientific results.
 
@@ -85,11 +86,11 @@ Expected behavior:
 
 1. The package tests run 25 tests; all must pass. The baseline test checks the standalone solver at 32 modes against the archived summary with tolerance `1e-12 + 1e-9 * |old|`. Safety tests cover the 128-mode boundary, invalid inputs, RAM and priority refusals, the in-process orchestrator thread lock, the cross-process exclusive OS lock for workers and independent validation, refusal before NumPy/SciPy import, the 60 s timeout, no GPU use, and thread limits before NumPy import. The lock tests use small standard-library-only helper processes with bounded execution time.
 2. `independent_validation.py` applies priority, RAM, thread, GPU, and timeout preflight before importing NumPy/SciPy, then writes `data/processed/independent_validation.json`. The numerical arrays are deterministic with the two-thread limit. The `created_utc` and `runtime_seconds` fields change on every run. Symplectic eigenvalues are extracted from `i Omega Sigma` by value and cross-checked against `sqrt(Q) P sqrt(Q)` for all three modes.
-3. `analyze.py` writes `results/*.csv`, `results/baseline_reproduction.json`, `data/processed/*.csv`, and the seven figures in `figures/`. With the two-thread limit it reproduces the archived CSV values and PNG figures byte-for-byte in the tested environment.
+3. `analyze.py` writes `results/*.csv`, `results/baseline_reproduction.json`, `data/processed/*.csv`, and the seven figures in `figures/`. With the two-thread limit it reproduces the archived CSV values and PNG figures byte-for-byte in the tested environment. The optional flag `analyze.py --figures-only` regenerates only the seven figures from existing result CSV/JSON files and does not rewrite any scientific data.
 4. `build_literature.py` checks the stored Crossref/OpenAlex records and rebuilds `literature/literature_matrix.csv` and `literature/references.bib`.
 5. `collect_environment.py` refreshes `environment/requirements-lock.txt` and `environment/environment_info.json`. The lock file can pick up a newer pip-created timestamp.
 6. `run_experiments.py` writes 36 unique case files, 36 specs, 36 logs, and `data/raw/case_index.json`. It exits with code 0 and prints `All 36 cases completed successfully.` The 46 listed experiment entries contain 10 exact duplicate aliases, which are recorded in `case_index.json` and not re-run. Timings, RAM values, and log timestamps change in a new run.
-7. `build_manuscript.py` reads the CSV/JSON result files and figures, then writes `manuscript/research_paper.docx` and `manuscript/research_paper.pdf`. DOCX/PDF metadata timestamps change, so their checksums change.
+7. `build_manuscript.py` reads the CSV/JSON result files and figures, then writes `manuscript/research_paper.docx` and `manuscript/research_paper.pdf`. Equations are rendered as numbered matplotlib mathtext images (no system LaTeX install is needed). DOCX/PDF metadata timestamps change, so their checksums change. The reference list and Table 1 are compiled from the GitHub-only `literature/literature_matrix.csv`, which is excluded from the Zenodo archive.
 
 The full 36-case grid is optional. The tests plus the baseline comparison are the smallest acceptance check.
 
@@ -201,4 +202,4 @@ See `SCIENTIFIC_LIMITATIONS.md`. The most important reproducibility notes:
 - The 8 GiB RAM threshold, two-thread cap, 60 s timeout (orchestrator plus worker watchdog), CPU-only policy, one-worker policy, and 128-mode cap are enforced by the research runner, worker, and solver. The independent validation script applies the same preflight before numerical imports. The one-worker policy uses an in-process `threading.Lock` in the orchestrator and a non-blocking cross-process exclusive OS lock shared by worker and validation entry points on `.runtime/numerical_job.lock` (Windows `msvcrt` byte-range lock; POSIX `fcntl.flock`). Exit code 7 means another process owns the lock. Only Windows 11 was tested; the POSIX path is implemented but untested.
 - The finite-bath discretization uses Gauss-Legendre nodes on `[0, nu_max]` with `nu_max = 60`. The counterterm tail beyond `nu_max` gives a fixed `4.54e-5` relative difference from the infinite-cutoff analytic value for all `n_b`; this is a model truncation common to every case.
 - The continuum Matsubara benchmark has its own truncation and tail treatment; at `n_b = 128` the finite-bath and continuum results differ by about `4.3e-11` absolute in the dominant off-diagonal covariance. This bounds the numerical method error at roughly the `1e-10` level for the tested parameters.
-- The manuscript PDF is generated directly with reportlab (not by converting the DOCX), from the same content blocks and package result files. The DOCX and PDF therefore contain the same text, tables, and figures. The DOCX layout has not been visually inspected.
+- The manuscript PDF is generated directly with reportlab (not by converting the DOCX), from the same content blocks and package result files. The DOCX and PDF therefore contain the same text, tables, and figures. Equations are typeset as matplotlib mathtext images in both files. The DOCX layout remains visually unverified in this revision (see `FINAL_QA_REPORT.md`).
