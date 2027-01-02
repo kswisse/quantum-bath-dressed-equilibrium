@@ -1,8 +1,8 @@
 # Scientific Limitations
 
-**Package:** QBOX_QUANTUM_RESEARCH 1.0.0 (release-hardening revision)
+**Package:** QBOX_QUANTUM_RESEARCH 1.0.0 release candidate (manuscript-corrections revision)
 **Author:** Nguyen Dinh Trong Khang
-**Date:** 2026-12-26; release-hardening note 2026-12-27
+**Date:** 2026-12-26; release-hardening note 2026-12-27; manuscript-corrections note 2026-12-30
 
 This document lists what the present study does **not** establish. It is a companion to the Limitations section of the manuscript.
 
@@ -24,7 +24,7 @@ This document lists what the present study does **not** establish. It is a compa
 
 ## 3. Observables
 
-- The primary observable is the bath-induced shift of the local quadrature covariance combination `deltaC = C(Q_s, P_s) - C(Q_bare, P_bare)`, where `C = (1/2)(omega0 Q + P/omega0) - I/2`. It is not an entanglement measure, discord, mutual information, or thermodynamic work.
+- The primary observable is the bath-induced shift of the local quadrature covariance combination `deltaC = C - C_bare`, where `C_ij = <a_i† a_j> = (1/2)(omega0 Q_ij + P_ij/omega0) - (1/2) delta_ij` is the normal-ordered local-annihilator coherence matrix. The simplified algebraic form is exact in this real quadratic model because the symmetrized position-momentum cross covariance vanishes. It is not an entanglement measure, discord, mutual information, or thermodynamic work.
 - The minimum symplectic eigenvalue is reported as a Gaussian-physicality indicator (`nu_min >= 1/2`), not as an entanglement witness.
 - No higher moments, full counting statistics, or multi-time correlations are computed.
 

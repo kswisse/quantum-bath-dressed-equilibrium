@@ -2,7 +2,20 @@
 
 All dates are UTC. This changelog covers the new research package only; the original Q-Box V1 files were not modified.
 
-## [Unreleased] - 2026-12-28 (license-setup branch)
+## [Unreleased] - 2026-12-30 (manuscript-corrections-v1 branch)
+
+### Changed: manuscript corrections and release-candidate QA
+
+- Corrected the verified manuscript discrepancies D1-D10: convergence ratio of `lambda_min(K_full)/nu_1^2` now states the actual finite-`n_b` ratios and convergence toward 1; coupling-scaling percentages and `n_b = 64` robustness differences now match `results/sensitivity_analysis.csv`; symmetric-coupling text now distinguishes the triangle's full permutation symmetry from the chain's reflection symmetry; the `n_b = 128` off-diagonal residual bound is corrected to `2.40e-9`; Fock-space results are referenced to Table 15; reference [5] (Ford, Lewis and O'Connell 1988) is now cited; the GitHub-only literature matrix and Table 1 provenance are stated explicitly; the in-process thread lock and cross-process OS lock are described accurately, including refusal exit code 7, Windows 11 testing, untested POSIX path, and lock scope; and the package is labelled a 1.0.0 release candidate.
+- Applied mathematical and notation corrections E1-E9: symmetrized definitions of `Q_ij` and `P_ij`; distinct symbols for the full thermal stiffness (`K_full`), Schur-complement static stiffness (`K_S`), coupling block (`V`), counterterm (`Lambda_i`), covariance (`Sigma`), and symplectic form (`Omega`); explicit derivation of `C_ij = <a_i† a_j>` with the equilibrium cross-covariance assumption; eigenbasis statement for the `QP` product; removal of inconsistent D1/D2 labels; and unambiguous `c_{i,k}^2` notation in Table 2.
+- Typeset equations as numbered matplotlib mathtext images in both DOCX and PDF (no system LaTeX install); added Eq. labels and in-text equation references.
+- Removed the duplicated full captions embedded in the seven figure PNGs by editing `src/analysis/analyze.py`; regenerated figures from existing result files only with `analyze.py --figures-only`. No numerical solver was run.
+- Improved DOCX structure: built-in Heading 1/2 styles, footer page-number field, non-splitting table rows with repeated header rows, and kept figure captions; retained A4 page size and margins.
+- Synchronized `README.md`, `SCIENTIFIC_LIMITATIONS.md`, `REPRODUCIBILITY.md`, `FINAL_QA_REPORT.md`, `FINAL_TECHNICAL_AUDIT_REPORT.md`, `ZENODO_METADATA_DRAFT.md`, `ZENODO_RELEASE_CHECKLIST.md`, `LICENSE_DECISION_BRIEF.md`, and `provenance_matrix.csv` with current repository status (PR #1 and PR #2 merged at `b1b97ab9756c8f1fa2d0ba123cc6b9d9783c031a`; no official Release, tag, Zenodo record, or DOI).
+- Rebuilt `manuscript/research_paper.docx` and `manuscript/research_paper.pdf`; regenerated repository SHA-256 checksums; verified the deterministic Zenodo package twice for byte-identical output. No raw case data and no processed numerical result values were changed.
+- PDF visual QA: all 19 pages inspected; 15 tables and 7 figures present; no clipping, overlap, broken glyphs, or blank pages. DOCX visual QA remains **unverified**: LibreOffice is absent, and a safe isolated Microsoft Word COM export of a temporary copy (`ExportAsFixedFormat`, `Visible=false`, `DisplayAlerts=0`) timed out after 90 s with no PDF output; the script-started Word process was terminated and no interactive Word session existed. DOCX structure (Heading 1/2 styles, footer PAGE field, 15 tables, 7 images, non-splitting/repeating table rows) was verified from the saved XML.
+
+## [Unreleased] - 2026-12-28 (license-setup branch; historical record)
 
 ### Added: author-approved mixed licensing configuration
 
@@ -13,7 +26,7 @@ All dates are UTC. This changelog covers the new research package only; the orig
 - Third-party dependencies keep their own licenses and notices. No dependency was relicensed. No numerical simulation was rerun; scientific data, figures, and manuscripts were not modified. Checksums were regenerated.
 - Repository licensing is complete. Zenodo publication, DOI assignment, and any GitHub Release or tag remain pending.
 
-## [Unreleased] - 2026-12-27 (release-hardening branch)
+## [Unreleased] - 2026-12-27 (release-hardening branch; historical record)
 
 ### Added: self-contained reproducibility
 
@@ -52,7 +65,7 @@ All dates are UTC. This changelog covers the new research package only; the orig
 
 - Raw case JSONs, specs, logs, result tables, and figures are unchanged. Apart from the technical-audit correction to the full continuum chain symplectic spectrum in `data/processed/independent_validation.json` (minimum values unchanged), the validation numerical arrays are unchanged; only `created_utc` and `runtime_seconds` change on rerun.
 - The standalone solver matches all 12 archived 32-mode baseline observables with absolute difference `0.0`.
-- No license file was added in the release-hardening revision; licensing was applied later on branch `license-setup` (see above).
+- No license file was added in the release-hardening revision; licensing was applied later on branch `license-setup` (now merged into `main`; see above).
 
 ## [1.0.0] - 2026-12-26
 

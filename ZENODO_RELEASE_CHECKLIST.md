@@ -1,11 +1,11 @@
 # Zenodo Release Checklist
 
-**Status:** Repository licensing is **complete** (2026-12-28: MIT for software paths, CC BY 4.0 for research materials). Zenodo publication is still **pending**: no upload has been made, no DOI has been assigned, and no Zenodo record has been created.
+**Status:** Repository licensing is **complete** (2026-12-28: MIT for software paths, CC BY 4.0 for research materials). PR #1 and PR #2 are merged into `main` at commit `b1b97ab9756c8f1fa2d0ba123cc6b9d9783c031a` (2026-12-30). Zenodo publication is still **pending**: no upload has been made, no DOI has been assigned, no Zenodo record has been created, and no official GitHub Release or `v1.0.0` tag exists.
 
 **Title:** Bath-Dressed Equilibrium Correlations in Finite Three-Site Harmonic Networks: A Convergence, Topology-Normalization, and Validation Audit  
 **Author:** Nguyen Dinh Trong Khang  
 **Repository:** https://github.com/kswisse/quantum-bath-dressed-equilibrium  
-**Version:** 1.0.0 release candidate (release-hardening branch)
+**Version:** 1.0.0 release candidate (manuscript-corrections revision, 2026-12-30)
 
 ## A. Scientific content
 
@@ -17,7 +17,7 @@
 - [x] Novelty position documented: bath-induced equilibrium correlations are established; contribution is a convergence, topology-normalization, and validation audit.
 - [x] No claim of a new physical mechanism or unsupported priority claim.
 - [x] Peer-review status stated: this research has **not** undergone peer review.
-- [x] DOCX visual-layout caveat retained: DOCX layout has not been independently inspected; equations are plain-text notation.
+- [x] DOCX visual-layout caveat retained (current status recorded in `CHANGELOG.md` and the author-facing QA report); equations are typeset as matplotlib mathtext images in both DOCX and PDF.
 
 ## B. Release contents
 

@@ -1,16 +1,18 @@
-# Final Quality Assurance Report
+# Final Quality Assurance Report (Historical QA record, 2026-12-26)
 
-**Package:** QBOX_QUANTUM_RESEARCH (Q-Box Research Release 1.0.0)
+**Package:** QBOX_QUANTUM_RESEARCH (Q-Box Research Release Candidate 1.0.0; historical QA for the 2026-12-26 content)
 **Manuscript:** "Bath-Dressed Equilibrium Correlations in Finite Three-Site Harmonic Networks: A Convergence, Topology-Normalization, and Validation Audit"
 **Author:** Nguyen Dinh Trong Khang
 **QA date:** 26 December 2026
 **Scope:** Final QA on the completed package. No new simulations were run. No original simulation data, original Q-Box source, original tests, or archived runs were modified. Only files inside `QBOX_QUANTUM_RESEARCH/` were changed. No upload or external transfer of project data was done during QA.
 
-**Overall recommendation: GO for a Zenodo release (with the residual limitations listed in Section 6).**
+**Historical overall recommendation (2026-12-26; see Current repository status below): GO for a Zenodo release (with the residual limitations listed in Section 6).**
 
 **Post-QA release-hardening note (2026-12-27):** This report is the historical QA record for the original 1.0.0 content. A later release-hardening revision replaced the external Q-Box solver dependency with a standalone solver, added the archived baseline summary to `data/reference/`, and updated checksums and documentation. The scientific findings, caveats (DOCX layout not visually inspected; plain-text equations), and GO recommendation are unchanged.
 
 **Post-QA technical-audit note (2026-12-27):** A later technical audit corrected the independent symplectic eigenvalue extraction in `src/validation/independent_validation.py` (the old code selected eigenvalues by array position). The corrected full continuum chain spectrum is `[0.603707264498179, 0.638442209940823, 0.663922660105030]`; the triangle spectrum is `[0.601561307817795, 0.606364916106446, 0.663469325812716]`. The reported minimum symplectic eigenvalues used in the manuscript are unchanged (0.603707 chain, 0.601561 triangle), so no reported scientific conclusion changed. The audit also added fail-closed hardware-safety enforcement (128-mode cap before allocation, input validation before NumPy/SciPy import, worker self-timeout, one-worker lock, and the same preflight for independent validation). See `FINAL_TECHNICAL_AUDIT_REPORT.md` for the audit record.
+
+**Current repository status (2026-12-30):** PR #1 and PR #2 are merged into `main` at commit `b1b97ab9756c8f1fa2d0ba123cc6b9d9783c031a`. The mixed MIT and CC BY 4.0 licensing configuration is present. No official GitHub Release, `v1.0.0` tag, Zenodo record, or DOI exists; the package remains a 1.0.0 release candidate. A later manuscript-corrections revision (2026-12-30) corrected the verified manuscript discrepancies D1-D10 and notation issues E1-E9, typeset equations as matplotlib mathtext images, removed duplicated embedded figure captions, added DOCX heading styles and a page-number field, and updated documentation, checksums, and the deterministic Zenodo archive. The historical statements above about plain-text equations and the 2026-12-26 GO recommendation describe the earlier content. For the manuscript-corrections revision, all 19 PDF pages were inspected (15 tables, 7 figures present; no clipping, overlap, broken glyphs, or blank pages). DOCX visual inspection remains **unverified**: LibreOffice is not installed, and a safe isolated Microsoft Word COM export of a temporary copy timed out after 90 s with no PDF output; the script-started Word process was terminated (no interactive Word session existed). DOCX structure (Heading 1/2 styles, footer PAGE field, 15 tables, 7 images, non-splitting/repeating table rows) was verified from the saved XML. Release status and DOCX visual verification status are recorded in `CHANGELOG.md` and in the manuscript-corrections QA report delivered to the author.
 
 ---
 
