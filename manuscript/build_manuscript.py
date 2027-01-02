@@ -81,6 +81,85 @@ def get(row, key):
 
 
 # ----------------------------------------------------------------------------
+# Inline mathematical notation formatting
+# ----------------------------------------------------------------------------
+
+_GREEK_BASES = {
+    "deltaC": "δC",
+    "omega": "ω",
+    "Omega": "Ω",
+    "nu": "ν",
+    "eta": "η",
+    "beta": "β",
+    "kappa": "κ",
+    "lambda": "λ",
+    "Lambda": "Λ",
+    "Sigma": "Σ",
+    "delta": "δ",
+}
+
+_PROTECTED_TOKEN = (
+    r"(?:[A-Za-z0-9_.-]+/)+[A-Za-z0-9_.-]+\.(?:py|csv|json|md|txt|docx|pdf|png|toml|lock|bib|log|ps1)"
+    r"|\b[A-Za-z0-9_-]+\.(?:py|csv|json|md|txt|docx|pdf|png|toml|lock|bib|log|ps1)\b"
+    r"|\b[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+){2,}\b"
+    r"|\b(?:OMP_NUM_THREADS|OPENBLAS_NUM_THREADS|MKL_NUM_THREADS|CUDA_VISIBLE_DEVICES|N_basis)\b"
+)
+
+_INLINE_MATH_RE = re.compile(
+    r"(?P<protect>" + _PROTECTED_TOKEN + r")"
+    r"|(?P<norm>\|\|)(?P<nsub>_[A-Za-z0-9]+)"
+    r"|(?P<sum>\bsum)(?P<sumsub>_[A-Za-z0-9]+)"
+    r"|(?P<greek>\b(?:deltaC|omega|Omega|nu|eta|beta|kappa|lambda|Lambda|Sigma|delta))(?![A-Za-z])"
+    r"(?P<gsub>_\{[^{}]+\}|_[A-Za-z0-9]+)?"
+    r"(?P<gsup>\^\{[^{}]+\}|\^[A-Za-z0-9+\-]+)?"
+    r"|(?P<latin>(?<![A-Za-z0-9_])[KQPCAqpxcwnsakv])(?P<lsub>_\{[^{}]+\}|_[A-Za-z0-9]+)"
+    r"(?P<lsup>\^\{[^{}]+\}|\^[A-Za-z0-9+\-]+)?"
+    r"|(?P<suponly>\^\{[^{}]+\}|\^[A-Za-z0-9+\-]+)"
+)
+
+
+def _strip_math_marker(token):
+    token = token[1:]
+    if token.startswith("{") and token.endswith("}"):
+        token = token[1:-1]
+    return token
+
+
+def inline_segments(text):
+    """Split text into (text, kind) segments; kind is None, 'sub', or 'sup'."""
+    segments = []
+    pos = 0
+    for m in _INLINE_MATH_RE.finditer(text):
+        if m.start() > pos:
+            segments.append((text[pos:m.start()], None))
+        if m.group("protect"):
+            segments.append((m.group("protect"), None))
+        elif m.group("norm"):
+            segments.append(("||", None))
+            segments.append((_strip_math_marker(m.group("nsub")), "sub"))
+        elif m.group("sum"):
+            segments.append(("Σ", None))
+            segments.append((_strip_math_marker(m.group("sumsub")), "sub"))
+        elif m.group("greek"):
+            segments.append((_GREEK_BASES[m.group("greek")], None))
+            if m.group("gsub"):
+                segments.append((_strip_math_marker(m.group("gsub")), "sub"))
+            if m.group("gsup"):
+                segments.append((_strip_math_marker(m.group("gsup")), "sup"))
+        elif m.group("latin"):
+            segments.append((m.group("latin"), None))
+            segments.append((_strip_math_marker(m.group("lsub")), "sub"))
+            if m.group("lsup"):
+                segments.append((_strip_math_marker(m.group("lsup")), "sup"))
+        elif m.group("suponly"):
+            segments.append((_strip_math_marker(m.group("suponly")), "sup"))
+        pos = m.end()
+    if pos < len(text):
+        segments.append((text[pos:], None))
+    return [(t, k) for t, k in segments if t]
+
+
+# ----------------------------------------------------------------------------
 # Derived numbers used in text and tables
 # ----------------------------------------------------------------------------
 
@@ -1143,8 +1222,10 @@ def _png_size(data):
         return im.size
 
 
-def render_equation(spec, dpi=300, fontsize=10.5):
+def render_equation(spec, dpi=300, fontsize=11.0):
     """Render one numbered equation to PNG bytes and return (bytes, width_cm, height_cm)."""
+    import matplotlib
+    matplotlib.rcParams["mathtext.fontset"] = "stix"
     key = (spec.get("kind"), spec.get("tex"), spec.get("prefix"),
            tuple(tuple(r) for r in spec.get("rows", [])), spec.get("number"))
     if key in EQ_CACHE:
@@ -1191,7 +1272,7 @@ def render_equation(spec, dpi=300, fontsize=10.5):
                 ax.text(center, y, "$" + str(rows[i][j]) + "$", fontsize=fontsize, ha="center", va="center", color="#111111")
             cx += col_w[j]
         if number:
-            ax.text(total_w - 0.04, mid_y, f"({number})", fontsize=fontsize, ha="right", va="center", color="#111111")
+            ax.text(total_w - 0.04, mid_y, "$(%d)$" % number, fontsize=fontsize, ha="right", va="center", color="#111111")
         buf = io.BytesIO()
         fig.savefig(buf, format="png", dpi=dpi, transparent=True, bbox_inches="tight", pad_inches=0.02)
         data = buf.getvalue()
@@ -1231,21 +1312,39 @@ def build_docx(path):
     sec.top_margin = Cm(1.8)
     sec.bottom_margin = Cm(1.8)
 
+    FONT_NAME = "Times New Roman"
+
+    def apply_rfonts(rpr, name):
+        rfonts = rpr.find(qn("w:rFonts"))
+        if rfonts is None:
+            rfonts = OxmlElement("w:rFonts")
+            rpr.append(rfonts)
+        for attr in ("w:ascii", "w:hAnsi", "w:cs", "w:eastAsia"):
+            rfonts.set(qn(attr), name)
+
+    def set_run_font(run, name=FONT_NAME):
+        run.font.name = name
+        apply_rfonts(run._element.get_or_add_rPr(), name)
+
+    def set_style_font(style, name=FONT_NAME):
+        style.font.name = name
+        apply_rfonts(style.element.get_or_add_rPr(), name)
+
     normal = doc.styles["Normal"]
-    normal.font.name = "Calibri"
-    normal.font.size = Pt(10.5)
-    normal.paragraph_format.space_after = Pt(4)
+    set_style_font(normal)
+    normal.font.size = Pt(11)
+    normal.paragraph_format.space_after = Pt(5)
     normal.paragraph_format.line_spacing = 1.08
-    for style_name, size, color in (("Heading 1", 13.5, RGBColor(0x1F, 0x4E, 0x79)),
-                                    ("Heading 2", 11.5, RGBColor(0x2E, 0x5C, 0x8A))):
+    for style_name, size in (("Heading 1", 13), ("Heading 2", 11)):
         try:
             st = doc.styles[style_name]
         except KeyError:
             continue
-        st.font.name = "Calibri"
+        set_style_font(st)
         st.font.size = Pt(size)
         st.font.bold = True
-        st.font.color.rgb = color
+        st.font.italic = False
+        st.font.color.rgb = RGBColor(0, 0, 0)
 
     def add_marked(par, text, base_bold=False, base_italic=False, size=None, color=None):
         pieces = re.split(r"(\*\*.*?\*\*)", text)
@@ -1256,13 +1355,19 @@ def build_docx(path):
             if piece.startswith("**") and piece.endswith("**") and len(piece) >= 4:
                 piece = piece[2:-2]
                 bold = True
-            run = par.add_run(piece)
-            run.bold = bold
-            run.italic = base_italic
-            if size:
-                run.font.size = Pt(size)
-            if color:
-                run.font.color.rgb = color
+            for seg_text, seg_kind in inline_segments(piece):
+                run = par.add_run(seg_text)
+                run.bold = bold
+                run.italic = base_italic
+                set_run_font(run)
+                if seg_kind == "sub":
+                    run.font.subscript = True
+                elif seg_kind == "sup":
+                    run.font.superscript = True
+                if size:
+                    run.font.size = Pt(size)
+                if color:
+                    run.font.color.rgb = color
 
     def shade(cell, fill):
         tcPr = cell._tc.get_or_add_tcPr()
@@ -1297,12 +1402,14 @@ def build_docx(path):
     footer = sec.footer.paragraphs[0]
     footer.alignment = WD_ALIGN_PARAGRAPH.CENTER
     fr = footer.add_run("Q-Box Research Release Candidate 1.0.0 | Nguyen Dinh Trong Khang | page ")
-    fr.font.size = Pt(8)
-    fr.font.color.rgb = RGBColor(0x66, 0x66, 0x66)
+    set_run_font(fr)
+    fr.font.size = Pt(9)
+    fr.font.color.rgb = RGBColor(0x55, 0x55, 0x55)
     add_page_field(footer)
     for run in footer.runs:
-        run.font.size = Pt(8)
-        run.font.color.rgb = RGBColor(0x66, 0x66, 0x66)
+        set_run_font(run)
+        run.font.size = Pt(9)
+        run.font.color.rgb = RGBColor(0x55, 0x55, 0x55)
 
     for kind, val in blocks:
         if kind == "title":
@@ -1310,11 +1417,11 @@ def build_docx(path):
             p.alignment = WD_ALIGN_PARAGRAPH.CENTER
             p.paragraph_format.space_before = Pt(10)
             p.paragraph_format.space_after = Pt(6)
-            add_marked(p, val, base_bold=True, size=18, color=RGBColor(0x1F, 0x4E, 0x79))
+            add_marked(p, val, base_bold=True, size=17, color=RGBColor(0, 0, 0))
         elif kind == "subtitle":
             p = doc.add_paragraph()
             p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            add_marked(p, val, base_italic=True, size=11.5, color=RGBColor(0x33, 0x33, 0x33))
+            add_marked(p, val, base_italic=True, size=11, color=RGBColor(0x22, 0x22, 0x22))
         elif kind == "author":
             p = doc.add_paragraph()
             p.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -1323,19 +1430,19 @@ def build_docx(path):
         elif kind == "date":
             p = doc.add_paragraph()
             p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            add_marked(p, val, size=9.5, color=RGBColor(0x55, 0x55, 0x55))
+            add_marked(p, val, size=10, color=RGBColor(0x44, 0x44, 0x44))
         elif kind == "h1":
             p = doc.add_paragraph(style="Heading 1")
             p.paragraph_format.space_before = Pt(12)
             p.paragraph_format.space_after = Pt(4)
             p.paragraph_format.keep_with_next = True
-            add_marked(p, val, base_bold=True, size=13.5, color=RGBColor(0x1F, 0x4E, 0x79))
+            add_marked(p, val, base_bold=True, size=13, color=RGBColor(0, 0, 0))
         elif kind == "h2":
             p = doc.add_paragraph(style="Heading 2")
             p.paragraph_format.space_before = Pt(8)
             p.paragraph_format.space_after = Pt(3)
             p.paragraph_format.keep_with_next = True
-            add_marked(p, val, base_bold=True, size=11.5, color=RGBColor(0x2E, 0x5C, 0x8A))
+            add_marked(p, val, base_bold=True, size=11, color=RGBColor(0, 0, 0))
         elif kind == "p":
             p = doc.add_paragraph()
             if any(len(tok.strip("(),.;:")) > 28 for tok in val.split()):
@@ -1362,7 +1469,7 @@ def build_docx(path):
         elif kind == "caption":
             p = doc.add_paragraph()
             p.paragraph_format.space_after = Pt(6)
-            add_marked(p, val, base_italic=True, size=9, color=RGBColor(0x44, 0x44, 0x44))
+            add_marked(p, val, size=9, color=RGBColor(0x22, 0x22, 0x22))
         elif kind == "ref":
             p = doc.add_paragraph()
             p.paragraph_format.space_after = Pt(2)
@@ -1374,7 +1481,7 @@ def build_docx(path):
             cap.paragraph_format.space_before = Pt(6)
             cap.paragraph_format.space_after = Pt(3)
             cap.paragraph_format.keep_with_next = True
-            add_marked(cap, val["caption"], base_bold=False, size=9, color=RGBColor(0x22, 0x22, 0x22))
+            add_marked(cap, val["caption"], base_bold=False, size=9, color=RGBColor(0, 0, 0))
             ncol = len(val["header"])
             tbl = doc.add_table(rows=1, cols=ncol)
             tbl.style = "Table Grid"
@@ -1385,11 +1492,8 @@ def build_docx(path):
                 hdr[j].text = ""
                 p = hdr[j].paragraphs[0]
                 p.paragraph_format.space_after = Pt(0)
-                r = p.add_run(htxt)
-                r.bold = True
-                r.font.size = Pt(8)
-                r.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
-                shade(hdr[j], "1F4E79")
+                add_marked(p, str(htxt), base_bold=True, size=9, color=RGBColor(0, 0, 0))
+                shade(hdr[j], "E6E6E6")
             for irow, row in enumerate(val["rows"]):
                 cells = tbl.add_row().cells
                 set_row_props(tbl.rows[-1])
@@ -1397,15 +1501,14 @@ def build_docx(path):
                     cells[j].text = ""
                     p = cells[j].paragraphs[0]
                     p.paragraph_format.space_after = Pt(0)
-                    r = p.add_run(str(txt))
-                    r.font.size = Pt(8)
+                    add_marked(p, str(txt), size=9)
                     if irow % 2 == 1:
-                        shade(cells[j], "F2F5F9")
+                        shade(cells[j], "F7F7F7")
             if val.get("note"):
                 np_ = doc.add_paragraph()
                 np_.paragraph_format.space_before = Pt(2)
                 np_.paragraph_format.space_after = Pt(8)
-                add_marked(np_, val["note"], base_italic=True, size=8, color=RGBColor(0x55, 0x55, 0x55))
+                add_marked(np_, val["note"], base_italic=True, size=9, color=RGBColor(0x33, 0x33, 0x33))
             else:
                 sp = doc.add_paragraph()
                 sp.paragraph_format.space_after = Pt(6)
@@ -1418,7 +1521,7 @@ def build_docx(path):
             cp = doc.add_paragraph()
             cp.paragraph_format.space_after = Pt(8)
             cp.paragraph_format.keep_together = True
-            add_marked(cp, val["caption"], base_italic=True, size=9, color=RGBColor(0x44, 0x44, 0x44))
+            add_marked(cp, val["caption"], size=9, color=RGBColor(0, 0, 0))
 
     doc.save(str(path))
 
@@ -1440,45 +1543,80 @@ def build_pdf(path):
     from reportlab.pdfbase.ttfonts import TTFont
     from PIL import Image as PILImage
 
-    font_dir = Path(matplotlib.get_data_path()) / "fonts" / "ttf"
-    pdfmetrics.registerFont(TTFont("DJS", str(font_dir / "DejaVuSerif.ttf")))
-    pdfmetrics.registerFont(TTFont("DJS-B", str(font_dir / "DejaVuSerif-Bold.ttf")))
-    pdfmetrics.registerFont(TTFont("DJS-I", str(font_dir / "DejaVuSerif-Italic.ttf")))
-    pdfmetrics.registerFont(TTFont("DJS-BI", str(font_dir / "DejaVuSerif-BoldItalic.ttf")))
-    pdfmetrics.registerFontFamily("DJS", normal="DJS", bold="DJS-B", italic="DJS-I", boldItalic="DJS-BI")
+    from matplotlib.font_manager import FontProperties, findfont
 
-    NAVY = colors.HexColor("#1F4E79")
-    BLUE2 = colors.HexColor("#2E5C8A")
-    GREY = colors.HexColor("#444444")
-    LIGHT = colors.HexColor("#F2F5F9")
+    selected_paths = None
+    for family in ("Times New Roman", "STIXGeneral", "DejaVu Serif"):
+        paths = {}
+        ok = True
+        for key, style, weight in (("normal", "normal", "normal"), ("bold", "normal", "bold"),
+                                   ("italic", "italic", "normal"), ("bolditalic", "italic", "bold")):
+            try:
+                paths[key] = findfont(FontProperties(family=family, style=style, weight=weight),
+                                      fallback_to_default=False)
+            except Exception:
+                ok = False
+                break
+        if ok:
+            selected_paths = paths
+            break
+    if selected_paths is None:
+        raise RuntimeError("No suitable serif font found for PDF")
+    pdfmetrics.registerFont(TTFont("TNR", selected_paths["normal"]))
+    pdfmetrics.registerFont(TTFont("TNR-B", selected_paths["bold"]))
+    pdfmetrics.registerFont(TTFont("TNR-I", selected_paths["italic"]))
+    pdfmetrics.registerFont(TTFont("TNR-BI", selected_paths["bolditalic"]))
+    pdfmetrics.registerFontFamily("TNR", normal="TNR", bold="TNR-B", italic="TNR-I", boldItalic="TNR-BI")
 
-    def esc(text):
-        text = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-        text = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", text)
-        return text
+    LIGHT = colors.HexColor("#F7F7F7")
+    HEADER_FILL = colors.HexColor("#E6E6E6")
+    GRID = colors.HexColor("#808080")
+
+    def fmt(text):
+        parts = []
+        for piece in re.split(r"(\*\*.*?\*\*)", text):
+            if not piece:
+                continue
+            bold = False
+            if piece.startswith("**") and piece.endswith("**") and len(piece) >= 4:
+                piece = piece[2:-2]
+                bold = True
+            inner = []
+            for seg_text, seg_kind in inline_segments(piece):
+                seg = seg_text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                if seg_kind == "sub":
+                    seg = "<sub>" + seg + "</sub>"
+                elif seg_kind == "sup":
+                    seg = "<super>" + seg + "</super>"
+                inner.append(seg)
+            chunk = "".join(inner)
+            if bold:
+                chunk = "<b>" + chunk + "</b>"
+            parts.append(chunk)
+        return "".join(parts)
 
     styles = {
-        "title": ParagraphStyle("title", fontName="DJS-B", fontSize=17, leading=21, alignment=TA_CENTER,
-                                textColor=NAVY, spaceBefore=6, spaceAfter=8),
-        "subtitle": ParagraphStyle("subtitle", fontName="DJS-I", fontSize=10.5, leading=14, alignment=TA_CENTER,
-                                   textColor=colors.HexColor("#333333"), spaceAfter=6),
-        "author": ParagraphStyle("author", fontName="DJS-B", fontSize=11.5, leading=15, alignment=TA_CENTER, spaceAfter=2),
-        "date": ParagraphStyle("date", fontName="DJS", fontSize=9, leading=12, alignment=TA_CENTER,
-                               textColor=colors.HexColor("#555555"), spaceAfter=8),
-        "h1": ParagraphStyle("h1", fontName="DJS-B", fontSize=12.5, leading=16, textColor=NAVY, spaceBefore=12, spaceAfter=5),
-        "h2": ParagraphStyle("h2", fontName="DJS-B", fontSize=10.5, leading=14, textColor=BLUE2, spaceBefore=8, spaceAfter=3),
-        "p": ParagraphStyle("p", fontName="DJS", fontSize=9.2, leading=13.4, alignment=TA_JUSTIFY, spaceAfter=5),
-        "p_left": ParagraphStyle("p_left", fontName="DJS", fontSize=9.2, leading=13.4, alignment=TA_LEFT, spaceAfter=5),
-        "bullet": ParagraphStyle("bullet", fontName="DJS", fontSize=9.2, leading=13.4, alignment=TA_JUSTIFY,
-                                 leftIndent=14, bulletIndent=4, spaceAfter=4),
-        "eq": ParagraphStyle("eq", fontName="DJS-I", fontSize=9.2, leading=13.4, alignment=TA_CENTER,
+        "title": ParagraphStyle("title", fontName="TNR-B", fontSize=17, leading=21, alignment=TA_CENTER,
+                                textColor=colors.black, spaceBefore=6, spaceAfter=8),
+        "subtitle": ParagraphStyle("subtitle", fontName="TNR-I", fontSize=11, leading=14, alignment=TA_CENTER,
+                                   textColor=colors.HexColor("#222222"), spaceAfter=6),
+        "author": ParagraphStyle("author", fontName="TNR-B", fontSize=12, leading=15, alignment=TA_CENTER, spaceAfter=2),
+        "date": ParagraphStyle("date", fontName="TNR", fontSize=10, leading=12, alignment=TA_CENTER,
+                               textColor=colors.HexColor("#444444"), spaceAfter=8),
+        "h1": ParagraphStyle("h1", fontName="TNR-B", fontSize=13, leading=17, textColor=colors.black, spaceBefore=12, spaceAfter=5),
+        "h2": ParagraphStyle("h2", fontName="TNR-B", fontSize=11, leading=14.4, textColor=colors.black, spaceBefore=8, spaceAfter=3),
+        "p": ParagraphStyle("p", fontName="TNR", fontSize=11, leading=15.2, alignment=TA_JUSTIFY, spaceAfter=5.5),
+        "p_left": ParagraphStyle("p_left", fontName="TNR", fontSize=11, leading=15.2, alignment=TA_LEFT, spaceAfter=5.5),
+        "bullet": ParagraphStyle("bullet", fontName="TNR", fontSize=11, leading=15.2, alignment=TA_JUSTIFY,
+                                 leftIndent=16, bulletIndent=4, bulletFontName="TNR", spaceAfter=4.5),
+        "eq": ParagraphStyle("eq", fontName="TNR-I", fontSize=11, leading=15.2, alignment=TA_CENTER,
                              spaceBefore=2, spaceAfter=5),
-        "caption": ParagraphStyle("caption", fontName="DJS", fontSize=8.2, leading=11, alignment=TA_JUSTIFY,
-                                  textColor=GREY, spaceBefore=3, spaceAfter=6),
-        "ref": ParagraphStyle("ref", fontName="DJS", fontSize=8.0, leading=10.8, leftIndent=18, firstLineIndent=-18,
+        "caption": ParagraphStyle("caption", fontName="TNR", fontSize=9, leading=11.8, alignment=TA_JUSTIFY,
+                                  textColor=colors.HexColor("#222222"), spaceBefore=3, spaceAfter=6),
+        "ref": ParagraphStyle("ref", fontName="TNR", fontSize=9, leading=11.8, leftIndent=20, firstLineIndent=-20,
                               spaceAfter=2.5, alignment=TA_JUSTIFY),
-        "cell": ParagraphStyle("cell", fontName="DJS", fontSize=7.2, leading=9.2),
-        "cellh": ParagraphStyle("cellh", fontName="DJS-B", fontSize=7.2, leading=9.2, textColor=colors.white),
+        "cell": ParagraphStyle("cell", fontName="TNR", fontSize=9, leading=11.5),
+        "cellh": ParagraphStyle("cellh", fontName="TNR-B", fontSize=9, leading=11.5, textColor=colors.black),
     }
 
     usable_w = A4[0] - 2 * 1.75 * cm
@@ -1486,8 +1624,8 @@ def build_pdf(path):
 
     def footer(canvas, doc_):
         canvas.saveState()
-        canvas.setFont("DJS", 7.5)
-        canvas.setFillColor(colors.HexColor("#666666"))
+        canvas.setFont("TNR", 9)
+        canvas.setFillColor(colors.HexColor("#555555"))
         canvas.drawCentredString(A4[0] / 2.0, 0.9 * cm,
                                  "Q-Box Research Release Candidate 1.0.0 | Nguyen Dinh Trong Khang | page %d" % doc_.page)
         canvas.restoreState()
@@ -1499,13 +1637,13 @@ def build_pdf(path):
     for kind, val in blocks:
         if kind == "p":
             st = styles["p_left"] if any(len(tok.strip("(),.;:")) > 28 for tok in val.split()) else styles["p"]
-            story.append(Paragraph(esc(val), st))
+            story.append(Paragraph(fmt(val), st))
         elif kind in ("title", "subtitle", "author", "date", "h1", "h2", "caption", "ref"):
-            story.append(Paragraph(esc(val), styles[kind]))
+            story.append(Paragraph(fmt(val), styles[kind]))
             if kind in ("title",):
                 story.append(Spacer(1, 2))
         elif kind == "bullet":
-            story.append(Paragraph(esc(val), styles["bullet"], bulletText="\u2022"))
+            story.append(Paragraph(fmt(val), styles["bullet"], bulletText="\u2022"))
         elif kind == "eq":
             data_img, w_cm, h_cm = render_equation(val)
             max_w = usable_w / cm - 0.2
@@ -1521,16 +1659,16 @@ def build_pdf(path):
             story.append(img)
             story.append(Spacer(1, 4))
         elif kind == "table":
-            data = [[Paragraph(esc(h), styles["cellh"]) for h in val["header"]]]
+            data = [[Paragraph(fmt(h), styles["cellh"]) for h in val["header"]]]
             for row in val["rows"]:
-                data.append([Paragraph(esc(str(c)), styles["cell"]) for c in row])
+                data.append([Paragraph(fmt(str(c)), styles["cell"]) for c in row])
             weights = val["widths"]
             tot = sum(weights)
             colw = [usable_w * w / tot for w in weights]
             tbl = Table(data, colWidths=colw, repeatRows=1)
-            ts = [("BACKGROUND", (0, 0), (-1, 0), NAVY),
+            ts = [("BACKGROUND", (0, 0), (-1, 0), HEADER_FILL),
                   ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-                  ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#B8C4D4")),
+                  ("GRID", (0, 0), (-1, -1), 0.4, GRID),
                   ("LEFTPADDING", (0, 0), (-1, -1), 3),
                   ("RIGHTPADDING", (0, 0), (-1, -1), 3),
                   ("TOPPADDING", (0, 0), (-1, -1), 2.2),
@@ -1539,11 +1677,11 @@ def build_pdf(path):
                 if i % 2 == 0:
                     ts.append(("BACKGROUND", (0, i), (-1, i), LIGHT))
             tbl.setStyle(TableStyle(ts))
-            cap = Paragraph(esc(val["caption"]), styles["caption"])
+            cap = Paragraph(fmt(val["caption"]), styles["caption"])
             story.append(Spacer(1, 4))
             story.append(KeepTogether([cap, tbl]))
             if val.get("note"):
-                story.append(Paragraph(esc(val["note"]), styles["caption"]))
+                story.append(Paragraph(fmt(val["note"]), styles["caption"]))
             story.append(Spacer(1, 4))
         elif kind == "figure":
             with PILImage.open(val["path"]) as im:
@@ -1556,7 +1694,7 @@ def build_pdf(path):
                 w = h * iw / ih
             img = Image(val["path"], width=w, height=h)
             img.hAlign = "CENTER"
-            cap = Paragraph(esc(val["caption"]), styles["caption"])
+            cap = Paragraph(fmt(val["caption"]), styles["caption"])
             story.append(Spacer(1, 6))
             story.append(KeepTogether([img, cap]))
             story.append(Spacer(1, 6))
